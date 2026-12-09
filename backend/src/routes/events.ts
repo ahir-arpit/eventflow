@@ -139,8 +139,8 @@ const landingSectionSchema = z.object({
 const landingConfigSchema = z.object({
   templateId: z.literal("classic"),
   hero: z.object({
-    heading: z.string().trim().min(2, "Hero heading must be at least 2 characters.").max(160),
-    subheading: z.string().trim().min(5, "Hero description must be at least 5 characters.").max(2000),
+    heading: z.string().trim().min(3, "Hero heading must be at least 3 characters.").max(160),
+    subheading: z.string().trim().min(10, "Hero description must be at least 10 characters.").max(2000),
     bannerUrl: z.string().optional(),
     highlights: z.array(z.string().trim().min(1)).max(12),
   }),
@@ -325,11 +325,7 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     const removeBanner = req.body.removeBanner === "true";
     const removeLogo = req.body.removeLogo === "true";
 
-    const oldName = existing.name;
     const oldDescription = existing.description;
-    const oldVenue = existing.venue;
-    const oldContactEmail = existing.contactEmail;
-    const oldContactPhone = existing.contactPhone;
     const oldBannerUrl = existing.bannerUrl || "";
     const oldLogoUrl = existing.logoUrl || "";
     let bannerToDelete = "";
@@ -349,57 +345,49 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     existing.contactPhone = data.contactPhone;
 
     if (existing.landingConfig) {
-      let landingChanged = false;
       if (existing.landingConfig.hero) {
-        if (!existing.landingConfig.hero.heading || existing.landingConfig.hero.heading === oldName) {
-          existing.landingConfig.hero.heading = data.name;
-          landingChanged = true;
-        }
-        if (!existing.landingConfig.hero.subheading || existing.landingConfig.hero.subheading === oldDescription) {
-          existing.landingConfig.hero.subheading = data.description;
-          landingChanged = true;
-        }
+        existing.landingConfig.hero.heading = data.name;
+        existing.landingConfig.hero.subheading = data.description;
       }
       for (const sec of existing.landingConfig.sections || []) {
-        if (sec.type === "about" && sec.content === oldDescription) {
+        if (sec.type === "about" && (!sec.content || sec.content === oldDescription)) {
           sec.content = data.description;
-          landingChanged = true;
         }
-        if (sec.type === "venue" && sec.content === oldVenue) {
+        if (sec.type === "venue") {
           sec.content = data.venue;
-          landingChanged = true;
         }
         if (sec.type === "contact") {
-          if (sec.contactEmail === oldContactEmail) {
-            sec.contactEmail = data.contactEmail;
-            landingChanged = true;
-          }
-          if (sec.contactPhone === oldContactPhone) {
-            sec.contactPhone = data.contactPhone;
-            landingChanged = true;
-          }
+          sec.contactEmail = data.contactEmail;
+          sec.contactPhone = data.contactPhone;
         }
       }
-      if (landingChanged) {
-        existing.markModified("landingConfig");
-      }
+      existing.markModified("landingConfig");
     }
 
     if (bannerFile) {
       const nextBannerUrl = `/uploads/${bannerFile.filename}`;
       existing.bannerUrl = nextBannerUrl;
       if (oldBannerUrl) bannerToDelete = oldBannerUrl;
-      if (
-        existing.landingConfig?.hero &&
-        (!existing.landingConfig.hero.bannerUrl || existing.landingConfig.hero.bannerUrl === oldBannerUrl)
-      ) {
+      if (existing.landingConfig?.hero) {
+        if (
+          existing.landingConfig.hero.bannerUrl &&
+          existing.landingConfig.hero.bannerUrl !== oldBannerUrl
+        ) {
+          bannerToDelete = existing.landingConfig.hero.bannerUrl;
+        }
         existing.landingConfig.hero.bannerUrl = nextBannerUrl;
         existing.markModified("landingConfig");
       }
-    } else if (removeBanner && oldBannerUrl) {
+    } else if (removeBanner) {
+      if (oldBannerUrl) bannerToDelete = oldBannerUrl;
       existing.bannerUrl = "";
-      bannerToDelete = oldBannerUrl;
-      if (existing.landingConfig?.hero && existing.landingConfig.hero.bannerUrl === oldBannerUrl) {
+      if (existing.landingConfig?.hero) {
+        if (
+          existing.landingConfig.hero.bannerUrl &&
+          existing.landingConfig.hero.bannerUrl !== oldBannerUrl
+        ) {
+          bannerToDelete = existing.landingConfig.hero.bannerUrl;
+        }
         existing.landingConfig.hero.bannerUrl = undefined;
         existing.markModified("landingConfig");
       }
@@ -465,20 +453,16 @@ router.put("/:id/landing", async (req: AuthenticatedRequest, res) => {
     existing.markModified("landingConfig");
 
     // Keep Event overview & Edit Details synchronized with Landing Page Builder edits
-    if (nextConfig.hero.heading.trim().length >= 3) {
-      existing.name = nextConfig.hero.heading.trim();
-    }
-    if (nextConfig.hero.subheading.trim().length >= 10) {
-      existing.description = nextConfig.hero.subheading.trim();
-    }
+    existing.name = nextConfig.hero.heading.trim();
+    existing.description = nextConfig.hero.subheading.trim();
     existing.bannerUrl = nextConfig.hero.bannerUrl || "";
 
-    const venueSection = nextConfig.sections.find((s) => s.type === "venue" && s.enabled);
+    const venueSection = nextConfig.sections.find((s) => s.type === "venue");
     if (venueSection?.content && venueSection.content.trim().length >= 3) {
       existing.venue = venueSection.content.trim();
     }
 
-    const contactSection = nextConfig.sections.find((s) => s.type === "contact" && s.enabled);
+    const contactSection = nextConfig.sections.find((s) => s.type === "contact");
     if (contactSection?.contactEmail && z.string().email().safeParse(contactSection.contactEmail.trim()).success) {
       existing.contactEmail = contactSection.contactEmail.trim().toLowerCase();
     }

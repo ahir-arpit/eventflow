@@ -221,13 +221,13 @@ export function LandingBuilderPage() {
 
   async function saveLandingConfig(): Promise<boolean> {
     if (!id || !config) return false;
-    if (config.hero.heading.trim().length < 2) {
-      setError("Hero heading must be at least 2 characters.");
+    if (config.hero.heading.trim().length < 3) {
+      setError("Hero heading must be at least 3 characters.");
       setActiveTab("hero");
       return false;
     }
-    if (config.hero.subheading.trim().length < 5) {
-      setError("Hero description must be at least 5 characters.");
+    if (config.hero.subheading.trim().length < 10) {
+      setError("Hero description must be at least 10 characters.");
       setActiveTab("hero");
       return false;
     }

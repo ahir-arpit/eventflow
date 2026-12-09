@@ -135,6 +135,7 @@ export function EventDetailPage() {
           editing ? (
             <div className="space-y-6">
               <EventForm
+                key={event.updatedAt}
                 initialValues={{
                   name: event.name,
                   description: event.description,
