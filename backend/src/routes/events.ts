@@ -9,6 +9,8 @@ import {
   uploadEventMedia,
 } from "../middleware/upload";
 import { Event } from "../models/Event";
+import { Registration } from "../models/Registration";
+import { TicketCategory } from "../models/TicketCategory";
 import { createDefaultFormFields, createDefaultLandingConfig } from "../lib/defaults";
 import { generateUniqueEventSlug, slugify } from "../lib/slug";
 
@@ -280,6 +282,47 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     await removeUploadedFiles(files);
     console.error("Update event error:", error);
     return res.status(500).json({ error: "Failed to update event." });
+  }
+});
+
+// Delete an event and its dependent records/media (server-side ownership enforced)
+router.delete("/:id", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const existing = await Event.findById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(existing.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only delete your own organization's events.",
+      });
+    }
+
+    const urlsToRemove = new Set<string>();
+    if (existing.bannerUrl) urlsToRemove.add(existing.bannerUrl);
+    if (existing.logoUrl) urlsToRemove.add(existing.logoUrl);
+    if (existing.landingConfig?.hero?.bannerUrl) {
+      urlsToRemove.add(existing.landingConfig.hero.bannerUrl);
+    }
+
+    await Promise.all([
+      Registration.deleteMany({ eventId: existing._id }),
+      TicketCategory.deleteMany({ eventId: existing._id }),
+      Event.deleteOne({ _id: existing._id }),
+    ]);
+
+    await Promise.all([...urlsToRemove].map((url) => removeUploadedUrl(url)));
+
+    return res.json({ message: "Event deleted successfully." });
+  } catch (error) {
+    console.error("Delete event error:", error);
+    return res.status(500).json({ error: "Failed to delete event." });
   }
 });
 

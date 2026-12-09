@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Calendar,
@@ -10,6 +10,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Trash2,
   User,
   Video,
 } from "lucide-react";
@@ -20,10 +21,15 @@ import type { EventDetail } from "@/types/event";
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const loadEvent = useCallback(async () => {
     if (!id) return;
@@ -51,6 +57,23 @@ export function EventDetailPage() {
     });
     setEvent(res.event);
     setEditing(false);
+    setConfirmingDelete(false);
+    setDeleteError("");
+  }
+
+  async function handleDelete() {
+    if (!id) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await apiRequest<{ message: string }>(`/api/events/${id}`, {
+        method: "DELETE",
+      });
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Failed to delete event.");
+      setDeleting(false);
+    }
   }
 
   return (
@@ -68,7 +91,11 @@ export function EventDetailPage() {
           {event && !editing && (
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={() => {
+                setEditing(true);
+                setConfirmingDelete(false);
+                setDeleteError("");
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <Edit3 className="h-4 w-4" />
@@ -88,28 +115,91 @@ export function EventDetailPage() {
           </div>
         ) : event ? (
           editing ? (
-            <EventForm
-              initialValues={{
-                name: event.name,
-                description: event.description,
-                category: event.category,
-                date: event.date,
-                startTime: event.startTime,
-                endTime: event.endTime,
-                mode: event.mode,
-                venue: event.venue,
-                organizerName: event.organizerName,
-                organizerDetails: event.organizerDetails,
-                contactEmail: event.contactEmail,
-                contactPhone: event.contactPhone,
-                bannerUrl: event.bannerUrl,
-                logoUrl: event.logoUrl,
-              }}
-              submitLabel="Save Changes"
-              submittingLabel="Saving..."
-              onSubmit={handleUpdate}
-              onCancel={() => setEditing(false)}
-            />
+            <div className="space-y-6">
+              <EventForm
+                initialValues={{
+                  name: event.name,
+                  description: event.description,
+                  category: event.category,
+                  date: event.date,
+                  startTime: event.startTime,
+                  endTime: event.endTime,
+                  mode: event.mode,
+                  venue: event.venue,
+                  organizerName: event.organizerName,
+                  organizerDetails: event.organizerDetails,
+                  contactEmail: event.contactEmail,
+                  contactPhone: event.contactPhone,
+                  bannerUrl: event.bannerUrl,
+                  logoUrl: event.logoUrl,
+                }}
+                submitLabel="Save Changes"
+                submittingLabel="Saving..."
+                onSubmit={handleUpdate}
+                onCancel={() => {
+                  setEditing(false);
+                  setConfirmingDelete(false);
+                  setDeleteError("");
+                }}
+              />
+
+              <div className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="text-base font-semibold text-rose-700">
+                      Delete Event
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Permanently delete this event, its ticket categories, and registrations.
+                    </p>
+                  </div>
+
+                  {!confirmingDelete && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDelete(true)}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete Event
+                    </button>
+                  )}
+                </div>
+
+                {deleteError && (
+                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    {deleteError}
+                  </div>
+                )}
+
+                {confirmingDelete && (
+                  <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center">
+                    <p className="text-sm font-medium text-rose-800">
+                      Are you sure you want to delete &ldquo;{event.name}&rdquo;? This action cannot be undone.
+                    </p>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={() => setConfirmingDelete(false)}
+                        className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={() => void handleDelete()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                      >
+                        {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {deleting ? "Deleting..." : "Confirm Delete"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           ) : (
             <div className="space-y-6">
               {/* Banner & Header */}
