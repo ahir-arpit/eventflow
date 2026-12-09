@@ -3,16 +3,21 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Calendar,
+  Check,
   ClipboardList,
   Clock,
+  Copy,
   Edit3,
+  ExternalLink,
   Eye,
   Globe,
   Loader2,
+  Lock,
   Mail,
   MapPin,
   Paintbrush,
   Phone,
+  Rocket,
   Ticket,
   Trash2,
   User,
@@ -35,6 +40,9 @@ export function EventDetailPage() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const loadEvent = useCallback(async () => {
     if (!id) return;
@@ -79,6 +87,38 @@ export function EventDetailPage() {
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : "Failed to delete event.");
       setDeleting(false);
+    }
+  }
+
+  async function handleStatusChange(nextStatus: "DRAFT" | "PUBLISHED" | "CLOSED") {
+    if (!id) return;
+    setUpdatingStatus(true);
+    setStatusError("");
+    try {
+      const res = await apiRequest<EventDetailResponse>(`/api/events/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setEvent(res.event);
+      if (res.availability) setAvailability(res.availability);
+    } catch (err) {
+      setStatusError(
+        err instanceof Error ? err.message : "Failed to update event status."
+      );
+    } finally {
+      setUpdatingStatus(false);
+    }
+  }
+
+  async function handleCopyPublicLink() {
+    if (!event) return;
+    const url = `${window.location.origin}/event/${event.slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setStatusError(`Copy failed. Public URL: ${url}`);
     }
   }
 
@@ -239,6 +279,133 @@ export function EventDetailPage() {
             </div>
           ) : (
             <div className="space-y-6">
+              {/* Publishing & Public Link */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Publishing &amp; Public Link
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {event.status === "PUBLISHED"
+                        ? "Your event landing page is live and accepting registrations."
+                        : event.status === "CLOSED"
+                          ? "Your event page is visible, and registrations are closed."
+                          : "Publish your event to make its public URL accessible without login."}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {event.status === "DRAFT" && (
+                      <button
+                        type="button"
+                        disabled={updatingStatus}
+                        onClick={() => void handleStatusChange("PUBLISHED")}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {updatingStatus ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Rocket className="h-3.5 w-3.5" />
+                        )}
+                        Publish Event
+                      </button>
+                    )}
+
+                    {event.status === "PUBLISHED" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={updatingStatus}
+                          onClick={() => void handleStatusChange("CLOSED")}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60"
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                          Close Registrations
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingStatus}
+                          onClick={() => void handleStatusChange("DRAFT")}
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          Unpublish
+                        </button>
+                      </>
+                    )}
+
+                    {event.status === "CLOSED" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={updatingStatus}
+                          onClick={() => void handleStatusChange("PUBLISHED")}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                          <Rocket className="h-3.5 w-3.5" />
+                          Reopen Registrations
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingStatus}
+                          onClick={() => void handleStatusChange("DRAFT")}
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          Unpublish
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {statusError && (
+                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+                    {statusError}
+                  </div>
+                )}
+
+                <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 items-center gap-2 text-xs text-slate-700">
+                    <Globe className="h-4 w-4 shrink-0 text-indigo-600" />
+                    <span className="truncate font-mono">
+                      {`${window.location.origin}/event/${event.slug}`}
+                    </span>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyPublicLink()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Link
+                        </>
+                      )}
+                    </button>
+
+                    {(event.status === "PUBLISHED" || event.status === "CLOSED") && (
+                      <a
+                        href={`/event/${event.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Open Public Page
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Banner & Header */}
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {event.bannerUrl && (

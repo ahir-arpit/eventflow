@@ -245,6 +245,10 @@ const ticketSettingsSchema = z.object({
     ),
 });
 
+const statusUpdateSchema = z.object({
+  status: z.enum(["DRAFT", "PUBLISHED", "CLOSED"]),
+});
+
 function collectLandingUploadUrls(config?: LandingConfig): Set<string> {
   const urls = new Set<string>();
   if (!config) return urls;
@@ -766,6 +770,57 @@ router.put("/:id/tickets", async (req: AuthenticatedRequest, res) => {
   } catch (error) {
     console.error("Update ticket settings error:", error);
     return res.status(500).json({ error: "Failed to save ticket categories." });
+  }
+});
+
+// Publish, unpublish, or close registrations for an event (Module 7)
+router.patch("/:id/status", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const existing = await Event.findById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(existing.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only modify your own organization's events.",
+      });
+    }
+
+    const parsed = statusUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "Status must be DRAFT, PUBLISHED, or CLOSED.",
+      });
+    }
+
+    const nextStatus = parsed.data.status;
+    if (nextStatus === "PUBLISHED") {
+      const catCount = await TicketCategory.countDocuments({ eventId: existing._id });
+      if (catCount === 0) {
+        return res.status(400).json({
+          error: "Please add at least one ticket category before publishing this event.",
+        });
+      }
+    }
+
+    existing.status = nextStatus;
+    await existing.save();
+
+    const ticketCategories = await TicketCategory.find({ eventId: existing._id })
+      .sort({ sortOrder: 1, createdAt: 1 })
+      .lean();
+    const availability = computeEventAvailability(existing, ticketCategories);
+
+    return res.json({ event: existing, ticketCategories, availability });
+  } catch (error) {
+    console.error("Update event status error:", error);
+    return res.status(500).json({ error: "Failed to update event status." });
   }
 });
 

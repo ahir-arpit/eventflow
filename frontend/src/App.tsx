@@ -11,6 +11,7 @@ import { LandingBuilderPage } from "@/pages/LandingBuilderPage";
 import { FormBuilderPage } from "@/pages/FormBuilderPage";
 import { TicketSettingsPage } from "@/pages/TicketSettingsPage";
 import { EventPreviewPage } from "@/pages/EventPreviewPage";
+import { PublicEventPage } from "@/pages/PublicEventPage";
 
 export function App() {
   return (
@@ -20,6 +21,7 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/event/:slug" element={<PublicEventPage />} />
           <Route
             path="/dashboard"
             element={
