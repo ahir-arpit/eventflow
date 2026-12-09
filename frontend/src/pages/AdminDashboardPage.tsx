@@ -150,10 +150,15 @@ export function AdminDashboardPage() {
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-900 text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-6 w-6 text-indigo-400" />
-            <span className="text-lg font-bold tracking-tight">
-              EventFlow Admin
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/eventflow-logo.png"
+              alt="EventFlow"
+              className="h-10 w-auto object-contain"
+            />
+            <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/30 bg-indigo-500/20 px-2.5 py-0.5 text-xs font-semibold text-indigo-200">
+              <ShieldCheck className="h-3.5 w-3.5 text-indigo-300" />
+              Admin
             </span>
           </div>
 

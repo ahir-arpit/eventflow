@@ -37,13 +37,12 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link to="/dashboard" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white shadow-sm">
-                EF
-              </div>
-              <span className="text-lg font-bold tracking-tight text-slate-900">
-                EventFlow
-              </span>
+            <Link to="/dashboard" className="flex items-center">
+              <img
+                src="/images/eventflow-logo-light.png"
+                alt="EventFlow"
+                className="h-10 w-auto object-contain"
+              />
             </Link>
 
             <nav className="hidden items-center gap-1 md:flex">

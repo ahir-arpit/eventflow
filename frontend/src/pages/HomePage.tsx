@@ -87,13 +87,12 @@ export function HomePage() {
       {/* Sticky Glass Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link to="/" className="group flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 font-bold text-white shadow-md shadow-indigo-500/25 ring-1 ring-inset ring-white/20 transition-transform duration-200 group-hover:scale-105">
-              EF
-            </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">
-              EventFlow
-            </span>
+          <Link to="/" className="group flex items-center">
+            <img
+              src="/images/eventflow-logo-light.png"
+              alt="EventFlow"
+              className="h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+            />
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -467,12 +466,14 @@ export function HomePage() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-[10px] font-bold text-white">
-              EF
-            </div>
-            <span className="font-medium text-slate-700">
-              EventFlow — Event Management &amp; Registration Platform
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/eventflow-logo-light.png"
+              alt="EventFlow"
+              className="h-8 w-auto object-contain"
+            />
+            <span className="font-medium text-slate-600">
+              Event Management &amp; Registration Platform
             </span>
           </div>
           <div className="flex items-center gap-5">

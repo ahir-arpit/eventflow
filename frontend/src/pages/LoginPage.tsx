@@ -46,13 +46,12 @@ export function LoginPage() {
     <div className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6">
       <div className="mx-auto max-w-md">
         <div className="mb-8 text-center">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white shadow-sm">
-              EF
-            </div>
-            <span className="text-2xl font-bold tracking-tight text-slate-900">
-              EventFlow
-            </span>
+          <Link to="/" className="inline-flex items-center justify-center">
+            <img
+              src="/images/eventflow-logo-light.png"
+              alt="EventFlow"
+              className="h-14 w-auto object-contain"
+            />
           </Link>
           <h1 className="mt-5 text-2xl font-bold text-slate-900">
             Organization Login
