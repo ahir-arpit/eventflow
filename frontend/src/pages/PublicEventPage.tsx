@@ -38,7 +38,9 @@ export interface RegistrationConfirmationData {
   };
   emailStatus?: {
     sent: boolean;
+    sandbox?: boolean;
     previewUrl?: string;
+    error?: string;
   };
 }
 

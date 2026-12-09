@@ -18,7 +18,9 @@ interface ConfirmationEmailParams {
 
 export interface EmailSendResult {
   sent: boolean;
+  sandbox?: boolean;
   previewUrl?: string;
+  error?: string;
 }
 
 let cachedTestAccount: nodemailer.TestAccount | null = null;
@@ -33,6 +35,7 @@ async function createTransporter(): Promise<{
         host: env.smtpHost,
         port: env.smtpPort,
         secure: env.smtpPort === 465,
+        requireTLS: env.smtpPort === 587,
         auth: {
           user: env.smtpUser,
           pass: env.smtpPass,
@@ -58,6 +61,17 @@ async function createTransporter(): Promise<{
     }),
     isEthereal: true,
   };
+}
+
+function resolveFromAddress(isEthereal: boolean): string {
+  const configured = env.smtpFrom.trim();
+  const isDefaultLocal =
+    !configured || configured.includes("noreply@eventflow.local");
+
+  if (!isEthereal && isDefaultLocal && env.smtpUser.includes("@")) {
+    return `EventFlow <${env.smtpUser}>`;
+  }
+  return configured || "EventFlow <noreply@eventflow.local>";
 }
 
 function escapeHtml(str: string): string {
@@ -120,7 +134,7 @@ export async function sendRegistrationConfirmationEmail(
     `;
 
     const info = await transporter.sendMail({
-      from: env.smtpFrom,
+      from: resolveFromAddress(isEthereal),
       to: params.to,
       subject,
       text,
@@ -132,12 +146,14 @@ export async function sendRegistrationConfirmationEmail(
       : undefined;
 
     if (previewUrl) {
-      console.log(`Ethereal email preview (${params.to}): ${previewUrl}`);
+      console.log(`Ethereal sandbox email preview (${params.to}): ${previewUrl}`);
     }
 
-    return { sent: true, previewUrl };
+    return { sent: true, sandbox: isEthereal, previewUrl };
   } catch (error) {
-    console.warn("Confirmation email could not be sent:", error);
-    return { sent: false };
+    const message =
+      error instanceof Error ? error.message : "Email delivery failed.";
+    console.warn("Confirmation email could not be sent:", message);
+    return { sent: false, error: message };
   }
 }

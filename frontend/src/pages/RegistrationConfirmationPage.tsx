@@ -114,8 +114,12 @@ export function RegistrationConfirmationPage() {
                 <Mail className="h-4 w-4 text-indigo-600" />
                 <span>
                   {emailStatus.sent
-                    ? `A confirmation email has been sent to ${registration.participantEmail}.`
-                    : `Registered with ${registration.participantEmail}.`}
+                    ? emailStatus.sandbox
+                      ? `Sandbox mode (no SMTP configured in backend/.env): confirmation email for ${registration.participantEmail} was captured in Ethereal test inbox.`
+                      : `A confirmation email has been sent to ${registration.participantEmail}.`
+                    : `Registered with ${registration.participantEmail}. Email could not be sent${
+                        emailStatus.error ? ` (${emailStatus.error})` : ""
+                      }.`}
                 </span>
               </div>
               {emailStatus.previewUrl && (
