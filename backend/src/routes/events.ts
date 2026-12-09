@@ -1,15 +1,31 @@
+import crypto from "crypto";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { AuthenticatedRequest, requireOrgAuth } from "../middleware/auth";
-import { removeUploadedFiles, uploadEventMedia } from "../middleware/upload";
+import {
+  removeUploadedFiles,
+  removeUploadedUrl,
+  uploadEventMedia,
+} from "../middleware/upload";
 import { Event } from "../models/Event";
 import { createDefaultFormFields, createDefaultLandingConfig } from "../lib/defaults";
-import { generateUniqueEventSlug } from "../lib/slug";
+import { generateUniqueEventSlug, slugify } from "../lib/slug";
 
 const router = Router();
 
 router.use(requireOrgAuth);
+
+function isValidIsoDate(val: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const [y, m, d] = val.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
 
 const eventDetailsSchema = z
   .object({
@@ -22,7 +38,7 @@ const eventDetailsSchema = z
     date: z
       .string()
       .trim()
-      .refine((val) => !Number.isNaN(Date.parse(val)), "Please enter a valid event date."),
+      .refine(isValidIsoDate, "Please enter a valid calendar date (YYYY-MM-DD)."),
     startTime: z
       .string()
       .trim()
@@ -38,7 +54,11 @@ const eventDetailsSchema = z
       .string()
       .trim()
       .min(5, "Organizer details must be at least 5 characters."),
-    contactEmail: z.string().trim().email("Please enter a valid contact email.").toLowerCase(),
+    contactEmail: z
+      .string()
+      .trim()
+      .email("Please enter a valid contact email.")
+      .toLowerCase(),
     contactPhone: z
       .string()
       .trim()
@@ -51,6 +71,12 @@ const eventDetailsSchema = z
 
 function getUploadedFilesMap(req: AuthenticatedRequest) {
   return (req.files || {}) as Record<string, Express.Multer.File[]>;
+}
+
+function isSlugDuplicateError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { code?: number; keyPattern?: Record<string, unknown> };
+  return err.code === 11000 && Boolean(err.keyPattern?.slug);
 }
 
 // List only events belonging to the authenticated organization
@@ -85,39 +111,51 @@ router.post("/", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     const bannerUrl = bannerFile ? `/uploads/${bannerFile.filename}` : "";
     const logoUrl = logoFile ? `/uploads/${logoFile.filename}` : "";
 
-    const slug = await generateUniqueEventSlug(data.name);
+    let slug = await generateUniqueEventSlug(data.name);
+    let createdEvent = null;
 
-    const event = await Event.create({
-      organizationId: req.organizationId,
-      slug,
-      name: data.name,
-      description: data.description,
-      category: data.category,
-      date: new Date(data.date),
-      startTime: data.startTime,
-      endTime: data.endTime,
-      mode: data.mode,
-      venue: data.venue,
-      organizerName: data.organizerName,
-      organizerDetails: data.organizerDetails,
-      contactEmail: data.contactEmail,
-      contactPhone: data.contactPhone,
-      bannerUrl,
-      logoUrl,
-      status: "DRAFT",
-      landingConfig: createDefaultLandingConfig({
-        name: data.name,
-        description: data.description,
-        bannerUrl,
-        venue: data.venue,
-        mode: data.mode,
-        contactEmail: data.contactEmail,
-        contactPhone: data.contactPhone,
-      }),
-      formFields: createDefaultFormFields(),
-    });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        createdEvent = await Event.create({
+          organizationId: req.organizationId,
+          slug,
+          name: data.name,
+          description: data.description,
+          category: data.category,
+          date: new Date(`${data.date}T00:00:00.000Z`),
+          startTime: data.startTime,
+          endTime: data.endTime,
+          mode: data.mode,
+          venue: data.venue,
+          organizerName: data.organizerName,
+          organizerDetails: data.organizerDetails,
+          contactEmail: data.contactEmail,
+          contactPhone: data.contactPhone,
+          bannerUrl,
+          logoUrl,
+          status: "DRAFT",
+          landingConfig: createDefaultLandingConfig({
+            name: data.name,
+            description: data.description,
+            bannerUrl,
+            venue: data.venue,
+            mode: data.mode,
+            contactEmail: data.contactEmail,
+            contactPhone: data.contactPhone,
+          }),
+          formFields: createDefaultFormFields(),
+        });
+        break;
+      } catch (err) {
+        if (isSlugDuplicateError(err) && attempt < 2) {
+          slug = `${slugify(data.name)}-${crypto.randomBytes(2).toString("hex")}`;
+          continue;
+        }
+        throw err;
+      }
+    }
 
-    return res.status(201).json({ event });
+    return res.status(201).json({ event: createdEvent });
   } catch (error) {
     await removeUploadedFiles(files);
     console.error("Create event error:", error);
@@ -186,11 +224,18 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     const data = parsed.data;
     const bannerFile = files.banner?.[0];
     const logoFile = files.logo?.[0];
+    const removeBanner = req.body.removeBanner === "true";
+    const removeLogo = req.body.removeLogo === "true";
+
+    const oldBannerUrl = existing.bannerUrl || "";
+    const oldLogoUrl = existing.logoUrl || "";
+    let bannerToDelete = "";
+    let logoToDelete = "";
 
     existing.name = data.name;
     existing.description = data.description;
     existing.category = data.category;
-    existing.date = new Date(data.date);
+    existing.date = new Date(`${data.date}T00:00:00.000Z`);
     existing.startTime = data.startTime;
     existing.endTime = data.endTime;
     existing.mode = data.mode;
@@ -201,13 +246,35 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     existing.contactPhone = data.contactPhone;
 
     if (bannerFile) {
-      existing.bannerUrl = `/uploads/${bannerFile.filename}`;
+      const nextBannerUrl = `/uploads/${bannerFile.filename}`;
+      existing.bannerUrl = nextBannerUrl;
+      if (oldBannerUrl) bannerToDelete = oldBannerUrl;
+      if (existing.landingConfig?.hero && existing.landingConfig.hero.bannerUrl === oldBannerUrl) {
+        existing.landingConfig.hero.bannerUrl = nextBannerUrl;
+        existing.markModified("landingConfig");
+      }
+    } else if (removeBanner && oldBannerUrl) {
+      existing.bannerUrl = "";
+      bannerToDelete = oldBannerUrl;
+      if (existing.landingConfig?.hero && existing.landingConfig.hero.bannerUrl === oldBannerUrl) {
+        existing.landingConfig.hero.bannerUrl = undefined;
+        existing.markModified("landingConfig");
+      }
     }
+
     if (logoFile) {
       existing.logoUrl = `/uploads/${logoFile.filename}`;
+      if (oldLogoUrl) logoToDelete = oldLogoUrl;
+    } else if (removeLogo && oldLogoUrl) {
+      existing.logoUrl = "";
+      logoToDelete = oldLogoUrl;
     }
 
     await existing.save();
+
+    if (bannerToDelete) await removeUploadedUrl(bannerToDelete);
+    if (logoToDelete) await removeUploadedUrl(logoToDelete);
+
     return res.json({ event: existing });
   } catch (error) {
     await removeUploadedFiles(files);

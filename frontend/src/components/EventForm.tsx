@@ -90,10 +90,13 @@ export function EventForm({
   const [bannerPreview, setBannerPreview] = useState<string>(
     resolveAssetUrl(initialValues.bannerUrl)
   );
+  const [removeBanner, setRemoveBanner] = useState(false);
+
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>(
     resolveAssetUrl(initialValues.logoUrl)
   );
+  const [removeLogo, setRemoveLogo] = useState(false);
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -130,10 +133,12 @@ export function EventForm({
       if (bannerPreview.startsWith("blob:")) URL.revokeObjectURL(bannerPreview);
       setBannerFile(file);
       setBannerPreview(blobUrl);
+      setRemoveBanner(false);
     } else {
       if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
       setLogoFile(file);
       setLogoPreview(blobUrl);
+      setRemoveLogo(false);
     }
   }
 
@@ -180,6 +185,11 @@ export function EventForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (step < 3) {
+      handleNext();
+      return;
+    }
+
     const err1 = validateStep(1);
     if (err1) {
       setStep(1);
@@ -210,7 +220,9 @@ export function EventForm({
       formData.append("contactEmail", contactEmail.trim());
       formData.append("contactPhone", contactPhone.trim());
       if (bannerFile) formData.append("banner", bannerFile);
+      else if (removeBanner) formData.append("removeBanner", "true");
       if (logoFile) formData.append("logo", logoFile);
+      else if (removeLogo) formData.append("removeLogo", "true");
 
       await onSubmit(formData);
     } catch (err) {
@@ -484,22 +496,21 @@ export function EventForm({
                   alt="Event banner preview"
                   className="h-52 w-full object-cover"
                 />
-                {bannerFile && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (bannerPreview.startsWith("blob:")) {
-                        URL.revokeObjectURL(bannerPreview);
-                      }
-                      setBannerFile(null);
-                      setBannerPreview(resolveAssetUrl(initialValues.bannerUrl));
-                    }}
-                    className="absolute right-3 top-3 rounded-lg bg-slate-900/70 p-1.5 text-white hover:bg-slate-900"
-                    title="Reset banner"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (bannerPreview.startsWith("blob:")) {
+                      URL.revokeObjectURL(bannerPreview);
+                    }
+                    setBannerFile(null);
+                    setBannerPreview("");
+                    setRemoveBanner(true);
+                  }}
+                  className="absolute right-3 top-3 rounded-lg bg-slate-900/70 p-1.5 text-white hover:bg-slate-900"
+                  title="Remove banner"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             ) : (
               <div className="flex h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">
@@ -532,22 +543,21 @@ export function EventForm({
                     alt="Event logo preview"
                     className="h-20 w-20 rounded-2xl border border-slate-200 object-cover"
                   />
-                  {logoFile && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (logoPreview.startsWith("blob:")) {
-                          URL.revokeObjectURL(logoPreview);
-                        }
-                        setLogoFile(null);
-                        setLogoPreview(resolveAssetUrl(initialValues.logoUrl));
-                      }}
-                      className="absolute -right-2 -top-2 rounded-full bg-slate-900 p-1 text-white"
-                      title="Reset logo"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (logoPreview.startsWith("blob:")) {
+                        URL.revokeObjectURL(logoPreview);
+                      }
+                      setLogoFile(null);
+                      setLogoPreview("");
+                      setRemoveLogo(true);
+                    }}
+                    className="absolute -right-2 -top-2 rounded-full bg-slate-900 p-1 text-white"
+                    title="Remove logo"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
               ) : (
                 <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">

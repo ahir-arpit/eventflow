@@ -95,3 +95,10 @@ export async function removeUploadedFiles(
   const list = Array.isArray(files) ? files : Object.values(files).flat();
   await Promise.all(list.map((f) => removeUploadedFile(f.path)));
 }
+
+export async function removeUploadedUrl(publicUrl?: string): Promise<void> {
+  if (!publicUrl || !publicUrl.startsWith("/uploads/")) return;
+  const filename = path.basename(publicUrl);
+  if (!filename || filename === ".gitkeep") return;
+  await removeUploadedFile(path.join(UPLOAD_DIR, filename));
+}
