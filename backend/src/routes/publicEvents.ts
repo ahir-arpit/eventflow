@@ -363,6 +363,7 @@ router.post("/:slug/register", async (req, res) => {
       to: meta.participantEmail,
       participantName: meta.participantName,
       registrationCode: createdRegistration.registrationCode,
+      eventSlug: event.slug,
       eventName: event.name,
       eventDate: event.date,
       startTime: event.startTime,

@@ -189,14 +189,13 @@ npm run build       # Compile backend TypeScript and build frontend production b
 - **Module 5 — Dynamic Registration Form Builder**: Custom participant registration fields (`short_text`, `long_text`, `email`, `phone`, `number`, `dropdown`, `radio`, `checkbox`, `date`), field presets, required flags, placeholders/options, ordering, and server-side validation against the saved schema.
 - **Module 6 — Ticket Categories & Capacity**: Free ticket categories (e.g., General, Student Pass, VIP) with quantities, category descriptions, optional total `maxCapacity`, `registrationStart`/`registrationEnd` window dates, and live remaining seat availability calculation.
 - **Module 7 — Publishing & Public Event Link**: `DRAFT` ↔ `PUBLISHED` ↔ `CLOSED` transitions, public route `/event/:slug`, draft/inactive blocking, and shareable link copy button.
-- **Module 8 — Participant Registration & Confirmation**: Public registration workflow with atomic seat reservation (`$inc` guards + rollback on capacity overflow), unique `REG-YYYY-XXXXXX` registration ID, confirmation screen, and transactional email delivery via SMTP / Ethereal sandbox.
+- **Module 8 — Participant Registration & Confirmation**: Public registration workflow with atomic seat reservation (`$inc` guards + rollback on capacity overflow), unique `REG-YYYY-XXXXXX` registration ID, confirmation screen with downloadable QR-code entry pass (PNG & print/PDF), and transactional email delivery via SMTP / Ethereal sandbox with inline QR ticket attachment.
 - **Module 9 — Event Management Dashboard**: Event status toggles (`Publish`, `Close`, `Cancel`, `Reopen`), capacity & ticket-tier breakdown, searchable/filterable participant list (by name, email, ID, ticket category, and date), and formula-safe CSV export.
 - **Module 10 — Super Admin Panel (Bonus)**: Dedicated admin login (`/admin/login`), platform-wide stats, organization Activate/Deactivate moderation, and event Take Down / Restore moderation with reason tracking.
 - **Module 11 — UI/UX & Validation**: Responsive mobile/tablet/desktop layouts (adaptive card lists on mobile tables and responsive builder toggles), client & server validation, and consistent loading, empty, and retryable error states.
 
 ### Bonus / Optional Items Skipped
 To keep the implementation focused on the core specification:
-- Downloadable QR-code ticket PDF/image
 - Drag-and-drop visual reordering (implemented via accessible Up/Down reorder buttons instead)
 - Multiple selectable landing page layout templates (implemented theme presets & section toggles on a unified clean layout)
 - Registrations-over-time analytics chart

@@ -2,16 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   ArrowLeft,
-  Calendar,
   CheckCircle2,
-  Clock,
   ExternalLink,
   Loader2,
   Mail,
-  MapPin,
-  Ticket,
-  Video,
 } from "lucide-react";
+import { EventTicketPass } from "@/components/EventTicketPass";
 import { apiRequest } from "@/lib/api";
 import type { RegistrationConfirmationData } from "@/pages/PublicEventPage";
 
@@ -87,7 +83,7 @@ export function RegistrationConfirmationPage() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6">
       <div className="mx-auto max-w-2xl space-y-6">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-8">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-8 print:hidden">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-8 w-8" />
           </div>
@@ -137,50 +133,12 @@ export function RegistrationConfirmationPage() {
           )}
         </div>
 
-        {/* Event & Ticket Summary */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
-            Event &amp; Ticket Summary
-          </h2>
-
-          <div className="mt-4 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
-            <div className="flex items-center gap-2">
-              <Ticket className="h-4 w-4 text-indigo-600" />
-              <span>
-                <strong>Ticket:</strong> {registration.ticketCategoryName} (Free)
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-indigo-600" />
-              <span>
-                {new Date(event.date).toLocaleDateString(undefined, {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  timeZone: "UTC",
-                })}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-indigo-600" />
-              <span>
-                {event.startTime} – {event.endTime}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {event.mode === "ONLINE" ? (
-                <Video className="h-4 w-4 text-indigo-600" />
-              ) : (
-                <MapPin className="h-4 w-4 text-indigo-600" />
-              )}
-              <span className="truncate">{event.venue}</span>
-            </div>
-          </div>
-        </div>
+        {/* Downloadable Digital Ticket with QR Code */}
+        <EventTicketPass registration={registration} event={event} />
 
         {/* Submitted Form Details */}
         {responseEntries.length > 0 && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:hidden">
             <h2 className="text-base font-semibold text-slate-900">
               Submitted Details
             </h2>
@@ -204,7 +162,7 @@ export function RegistrationConfirmationPage() {
           </div>
         )}
 
-        <div className="text-center">
+        <div className="text-center print:hidden">
           <Link
             to={`/event/${event.slug}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"

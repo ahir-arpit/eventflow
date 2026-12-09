@@ -1,10 +1,12 @@
 import nodemailer from "nodemailer";
+import QRCode from "qrcode";
 import { env } from "../config/env";
 
 interface ConfirmationEmailParams {
   to: string;
   participantName: string;
   registrationCode: string;
+  eventSlug?: string;
   eventName: string;
   eventDate: Date;
   startTime: string;
@@ -98,6 +100,25 @@ export async function sendRegistrationConfirmationEmail(
       timeZone: "UTC",
     });
 
+    const baseFrontendUrl =
+      env.frontendUrl.split(",")[0]?.trim().replace(/\/+$/, "") ||
+      "http://localhost:5173";
+    const ticketUrl = params.eventSlug
+      ? `${baseFrontendUrl}/event/${encodeURIComponent(params.eventSlug)}/confirmation/${encodeURIComponent(params.registrationCode)}`
+      : params.registrationCode;
+
+    let qrBuffer: Buffer | null = null;
+    try {
+      qrBuffer = await QRCode.toBuffer(ticketUrl, {
+        width: 280,
+        margin: 1,
+        errorCorrectionLevel: "M",
+        color: { dark: "#0f172a", light: "#ffffff" },
+      });
+    } catch (qrErr) {
+      console.warn("QR code generation skipped for confirmation email:", qrErr);
+    }
+
     const subject = `Registration Confirmed: ${params.eventName} (${params.registrationCode})`;
 
     const text = [
@@ -111,9 +132,12 @@ export async function sendRegistrationConfirmationEmail(
       `Time: ${params.startTime} - ${params.endTime}`,
       `${params.mode === "ONLINE" ? "Online Link/Platform" : "Venue"}: ${params.venue}`,
       `Organizer: ${params.organizerName} (${params.contactEmail})`,
+      params.eventSlug ? `View & Download QR Ticket: ${ticketUrl}` : ``,
       ``,
       `Keep your Registration ID (${params.registrationCode}) handy for check-in.`,
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
@@ -127,6 +151,24 @@ export async function sendRegistrationConfirmationEmail(
           <p style="margin: 4px 0;"><strong>Time:</strong> ${escapeHtml(params.startTime)} - ${escapeHtml(params.endTime)}</p>
           <p style="margin: 4px 0;"><strong>${params.mode === "ONLINE" ? "Online Access" : "Venue"}:</strong> ${escapeHtml(params.venue)}</p>
         </div>
+        ${
+          qrBuffer
+            ? `<div style="text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 16px 0;">
+                 <img src="cid:ticket-qr@eventflow" alt="Ticket QR Code" width="160" height="160" style="display: block; margin: 0 auto 8px auto;" />
+                 <p style="margin: 0; font-family: monospace; font-size: 13px; font-weight: bold; color: #4338ca;">${escapeHtml(params.registrationCode)}</p>
+                 <p style="margin: 4px 0 0 0; font-size: 12px; color: #64748b;">Present this QR code at check-in</p>
+               </div>`
+            : ""
+        }
+        ${
+          params.eventSlug
+            ? `<p style="margin: 16px 0;">
+                 <a href="${escapeHtml(ticketUrl)}" style="display: inline-block; background: #4f46e5; color: #ffffff; text-decoration: none; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: bold;">
+                   Open &amp; Download QR Ticket
+                 </a>
+               </p>`
+            : ""
+        }
         <p style="font-size: 13px; color: #475569;">
           Organized by ${escapeHtml(params.organizerName)} · Contact: ${escapeHtml(params.contactEmail)}
         </p>
@@ -139,6 +181,16 @@ export async function sendRegistrationConfirmationEmail(
       subject,
       text,
       html,
+      attachments: qrBuffer
+        ? [
+            {
+              filename: `eventflow-ticket-${params.registrationCode}.png`,
+              content: qrBuffer,
+              cid: "ticket-qr@eventflow",
+              contentType: "image/png",
+            },
+          ]
+        : undefined,
     });
 
     const previewUrl = isEthereal
