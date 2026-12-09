@@ -24,8 +24,8 @@ Follow this skill whenever building or modifying the EventFlow platform.
 Execute phases strictly in order, verifying each phase before moving to the next:
 
 - **Phase 1 — Project Setup, Git, Environment & Database Schema**
-  - Initialize Git, `.gitignore`, `.env.example`, project structure, UI styling setup, and database schema covering Organizations, Events, LandingPageConfig, FormFields, TicketCategories, and Registrations.
-  - Verify DB connection/migrations and dev server startup.
+  - Initialize Git, `.gitignore`, `.env.example`, project structure, UI styling setup, and MongoDB/Mongoose schemas covering Organizations, Events, TicketCategories, and Registrations.
+  - Verify MongoDB connection helper and dev/build startup.
 
 - **Phase 2 — Module 1: Organization Registration & Authentication**
   - Sign-up (name, email, phone, password, logo upload, description), login, logout, hashed passwords, HTTP-only session/JWT auth, and server-side ownership middleware/helpers.

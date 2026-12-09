@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { connectDB } from "@/lib/db";
 
 export async function GET() {
   try {
-    await prisma.$queryRaw`SELECT 1`;
-    return NextResponse.json({ status: "ok" });
+    const conn = await connectDB();
+    await conn.connection.db?.admin().ping();
+    return NextResponse.json({ status: "ok", database: "mongodb" });
   } catch (error) {
     console.error("Health check error:", error);
     return NextResponse.json({ status: "error" }, { status: 500 });

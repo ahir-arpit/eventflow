@@ -17,10 +17,6 @@
 .env.test.local
 .env.production.local
 
-# Database
-/prisma/*.db
-/prisma/*.db-journal
-
 # Uploads (keep folder, ignore uploaded user files)
 /public/uploads/*
 !/public/uploads/.gitkeep
