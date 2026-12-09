@@ -345,7 +345,11 @@ export function EventDetailPage() {
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {availability
-                        ? `${availability.categories.length} category(ies) · ${availability.totalRemainingSeats} seat(s) remaining`
+                        ? `${availability.categories.length} ${
+                            availability.categories.length === 1 ? "category" : "categories"
+                          } · ${availability.totalRemainingSeats} ${
+                            availability.totalRemainingSeats === 1 ? "seat" : "seats"
+                          } remaining`
                         : "Configure free ticket passes and capacity limits."}
                     </p>
                   </div>

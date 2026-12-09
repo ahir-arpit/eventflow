@@ -86,7 +86,11 @@ export function computeEventAvailability(
     message = "Registrations have been closed by the organizer.";
   } else if (event.registrationStart && now < new Date(event.registrationStart)) {
     reason = "NOT_STARTED";
-    message = `Registration opens on ${new Date(event.registrationStart).toLocaleDateString()}.`;
+    const formattedStart = new Date(event.registrationStart).toLocaleDateString(
+      undefined,
+      { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }
+    );
+    message = `Registration opens on ${formattedStart}.`;
   } else if (event.registrationEnd && now > new Date(event.registrationEnd)) {
     reason = "ENDED";
     message = "Registration deadline has passed.";

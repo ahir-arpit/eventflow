@@ -75,7 +75,8 @@ export function EventPreviewPage() {
   const canPreviewForm =
     !availability ||
     availability.isOpen ||
-    availability.reason === "NOT_PUBLISHED";
+    availability.reason === "NOT_PUBLISHED" ||
+    availability.reason === "NO_TICKETS";
 
   return (
     <div className="min-h-screen flex flex-col">

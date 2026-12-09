@@ -200,7 +200,13 @@ export function TicketSettingsPage() {
       message = "Registrations have been closed by the organizer.";
     } else if (startDt && now < startDt) {
       reason = "NOT_STARTED";
-      message = `Registration opens on ${startDt.toLocaleDateString()}.`;
+      const formattedStart = startDt.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      });
+      message = `Registration opens on ${formattedStart}.`;
     } else if (endDt && now > endDt) {
       reason = "ENDED";
       message = "Registration deadline has passed.";
@@ -258,6 +264,12 @@ export function TicketSettingsPage() {
       parsedMax = Number(maxCapacity.trim());
       if (!Number.isInteger(parsedMax) || parsedMax < 1) {
         setError("Maximum registration limit must be a positive whole number.");
+        return false;
+      }
+      if (parsedMax < (event?.totalRegistered || 0)) {
+        setError(
+          `Maximum registration limit cannot be less than current registrations (${event?.totalRegistered || 0}).`
+        );
         return false;
       }
     }
@@ -496,7 +508,12 @@ export function TicketSettingsPage() {
               </div>
 
               <div className="mt-4 space-y-3">
-                {categories.map((cat, idx) => (
+                {categories.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                    No ticket categories added. Use the quick presets above or click &ldquo;Add Category&rdquo;.
+                  </div>
+                ) : (
+                  categories.map((cat, idx) => (
                   <div
                     key={cat.key}
                     className="rounded-xl border border-slate-200 bg-slate-50 p-4"
@@ -616,7 +633,8 @@ export function TicketSettingsPage() {
                       />
                     </div>
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>
