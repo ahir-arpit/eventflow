@@ -12,6 +12,7 @@ import { FormBuilderPage } from "@/pages/FormBuilderPage";
 import { TicketSettingsPage } from "@/pages/TicketSettingsPage";
 import { EventPreviewPage } from "@/pages/EventPreviewPage";
 import { PublicEventPage } from "@/pages/PublicEventPage";
+import { RegistrationConfirmationPage } from "@/pages/RegistrationConfirmationPage";
 
 export function App() {
   return (
@@ -22,6 +23,10 @@ export function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/event/:slug" element={<PublicEventPage />} />
+          <Route
+            path="/event/:slug/confirmation/:code"
+            element={<RegistrationConfirmationPage />}
+          />
           <Route
             path="/dashboard"
             element={

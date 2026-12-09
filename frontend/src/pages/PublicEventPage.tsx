@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarX2, Info, Loader2 } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, CalendarX2, Loader2 } from "lucide-react";
 import { LandingPageRenderer } from "@/components/LandingPageRenderer";
 import { DynamicRegistrationForm } from "@/components/DynamicRegistrationForm";
 import { TicketCategoriesPanel } from "@/components/TicketCategoriesPanel";
@@ -14,15 +14,43 @@ interface PublicEventResponse {
   availability: EventAvailability;
 }
 
+export interface RegistrationConfirmationData {
+  registration: {
+    id: string;
+    registrationCode: string;
+    participantName: string;
+    participantEmail: string;
+    participantPhone: string;
+    ticketCategoryName: string;
+    responses: Record<string, string | string[] | number>;
+    createdAt: string;
+  };
+  event: {
+    slug: string;
+    name: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    mode: "OFFLINE" | "ONLINE";
+    venue: string;
+    organizerName: string;
+    contactEmail: string;
+  };
+  emailStatus?: {
+    sent: boolean;
+    previewUrl?: string;
+  };
+}
+
 export function PublicEventPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [availability, setAvailability] = useState<EventAvailability | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [ticketError, setTicketError] = useState("");
-  const [pendingNotice, setPendingNotice] = useState(false);
 
   const loadPublicEvent = useCallback(async () => {
     if (!slug) return;
@@ -90,15 +118,32 @@ export function PublicEventPage() {
       : createDefaultFormFields();
 
   async function handleRegistrationSubmit(
-    _values: Record<string, string | string[]>
+    values: Record<string, string | string[]>
   ) {
     setTicketError("");
-    setPendingNotice(false);
     if (!selectedCategoryId) {
-      setTicketError("Please select an available ticket category above.");
-      return;
+      const msg = "Please select an available ticket category above.";
+      setTicketError(msg);
+      throw new Error(msg);
     }
-    setPendingNotice(true);
+
+    const res = await apiRequest<RegistrationConfirmationData>(
+      `/api/public/events/${encodeURIComponent(slug!)}/register`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          ticketCategoryId: selectedCategoryId,
+          responses: values,
+        }),
+      }
+    );
+
+    navigate(
+      `/event/${encodeURIComponent(slug!)}/confirmation/${encodeURIComponent(
+        res.registration.registrationCode
+      )}`,
+      { state: res, replace: true }
+    );
   }
 
   return (
@@ -116,7 +161,6 @@ export function PublicEventPage() {
               onSelectCategory={(catId) => {
                 setSelectedCategoryId(catId);
                 setTicketError("");
-                setPendingNotice(false);
               }}
               accentColor={config.theme.primaryColor}
               surfaceColor={config.theme.surfaceColor}
@@ -125,15 +169,6 @@ export function PublicEventPage() {
             {ticketError && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                 {ticketError}
-              </div>
-            )}
-
-            {pendingNotice && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  Form &amp; ticket selection validated! Participant submission, registration ID generation, and confirmation email will be wired in Module 8.
-                </span>
               </div>
             )}
 

@@ -28,8 +28,8 @@ const RegistrationSchema = new Schema<IRegistration>(
       index: true,
     },
     participantName: { type: String, required: true, trim: true },
-    participantEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
-    participantPhone: { type: String, required: true, trim: true },
+    participantEmail: { type: String, default: "", lowercase: true, trim: true, index: true },
+    participantPhone: { type: String, default: "", trim: true },
     responses: { type: Schema.Types.Mixed, required: true },
   },
   { timestamps: true }
