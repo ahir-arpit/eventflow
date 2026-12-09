@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Building2, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { Building2, LayoutDashboard, LogOut, Menu, PlusCircle, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { resolveAssetUrl } from "@/lib/api";
 
@@ -23,6 +23,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   const navItems = [
     { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+    { label: "Create Event", to: "/events/new", icon: PlusCircle },
   ];
 
   return (

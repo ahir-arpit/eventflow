@@ -5,6 +5,7 @@ import { HomePage } from "@/pages/HomePage";
 import { SignupPage } from "@/pages/SignupPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { NewEventPlaceholderPage } from "@/pages/NewEventPlaceholderPage";
 
 export function App() {
   return (
@@ -19,6 +20,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/new"
+            element={
+              <ProtectedRoute>
+                <NewEventPlaceholderPage />
               </ProtectedRoute>
             }
           />
