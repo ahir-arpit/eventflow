@@ -36,15 +36,14 @@ export interface LandingSection {
   type: SectionType;
   title: string;
   enabled: boolean;
-  // Section-specific structured payload
-  content?: string; // Used by about, venue
-  items?: ScheduleItem[]; // Used by schedule
-  speakers?: SpeakerItem[]; // Used by speakers
-  sponsors?: SponsorItem[]; // Used by sponsors
-  faqs?: FaqItem[]; // Used by faqs
-  contactEmail?: string; // Used by contact
-  contactPhone?: string; // Used by contact
-  contactNote?: string; // Used by contact
+  content?: string;
+  items?: ScheduleItem[];
+  speakers?: SpeakerItem[];
+  sponsors?: SponsorItem[];
+  faqs?: FaqItem[];
+  contactEmail?: string;
+  contactPhone?: string;
+  contactNote?: string;
 }
 
 export interface LandingTheme {
@@ -84,12 +83,5 @@ export interface DynamicFormField {
   type: DynamicFieldType;
   required: boolean;
   placeholder?: string;
-  options?: string[]; // Used by dropdown, radio, checkbox
-}
-
-export interface TicketCategoryInput {
-  id?: string;
-  name: string;
-  description?: string;
-  quantity: number;
+  options?: string[];
 }

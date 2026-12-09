@@ -1,29 +1,23 @@
 # Dependencies
-/node_modules
-/.pnp
-.pnp.*
+node_modules/
+*/node_modules/
 
-# Next.js
-/.next/
-/out/
-
-# Production
-/build
+# Build outputs
+dist/
+*/dist/
 
 # Environment
 .env
+*/.env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+*/.env.local
 
-# Uploads (keep folder, ignore uploaded user files)
-/public/uploads/*
-!/public/uploads/.gitkeep
+# Uploaded media (keep folder, ignore uploaded files)
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Logs & OS
 npm-debug.log*
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
-next-env.d.ts

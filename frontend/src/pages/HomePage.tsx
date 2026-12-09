@@ -1,27 +1,27 @@
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { Calendar, Layout, Users, Ticket, ArrowRight, CheckCircle2 } from "lucide-react";
 
-export default function HomePage() {
+export function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-30">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white font-bold shadow-sm">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white shadow-sm">
               EF
             </div>
             <span className="text-xl font-bold tracking-tight text-slate-900">EventFlow</span>
           </Link>
           <div className="flex items-center gap-3">
             <Link
-              href="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+              to="/login"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
             >
               Log in
             </Link>
             <Link
-              href="/signup"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors"
+              to="/signup"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
             >
               Get Started
             </Link>
@@ -37,21 +37,21 @@ export default function HomePage() {
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
             Build, publish, and manage event registrations in minutes
           </h1>
-          <p className="mt-5 text-lg text-slate-600 leading-relaxed">
+          <p className="mt-5 text-lg leading-relaxed text-slate-600">
             Sign up as an organization, design custom event landing pages without code,
             configure dynamic registration forms and ticket capacities, and track every attendee from your dashboard.
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
-              href="/signup"
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-all"
+              to="/signup"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 sm:w-auto"
             >
               Create Organization Account
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/login"
-              className="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
+              to="/login"
+              className="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 sm:w-auto"
             >
               Organization Login
             </Link>
@@ -89,7 +89,7 @@ export default function HomePage() {
                 <item.icon className="h-5 w-5" />
               </div>
               <h2 className="mt-4 text-base font-semibold text-slate-900">{item.title}</h2>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
             </div>
           ))}
         </div>

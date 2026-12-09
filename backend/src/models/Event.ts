@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model, Types } from "mongoose";
-import { DynamicFormField, LandingConfig } from "@/types/event";
+import { DynamicFormField, LandingConfig } from "../types/event";
 
 export type EventMode = "OFFLINE" | "ONLINE";
 export type EventStatus = "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";

@@ -1,19 +1,9 @@
-import { DynamicFormField, LandingConfig, SectionType } from "@/types/event";
-
-export const SECTION_LABELS: Record<SectionType, string> = {
-  about: "About the Event",
-  schedule: "Event Schedule",
-  speakers: "Speakers / Guests",
-  sponsors: "Sponsors",
-  venue: "Venue Details",
-  faqs: "FAQs",
-  contact: "Contact Information",
-};
+import { DynamicFormField, LandingConfig } from "../types/event";
 
 export function createDefaultLandingConfig(params: {
   name: string;
   description: string;
-  bannerUrl?: string | null;
+  bannerUrl?: string;
   venue: string;
   mode: string;
   contactEmail: string;
@@ -25,7 +15,10 @@ export function createDefaultLandingConfig(params: {
       heading: params.name,
       subheading: params.description,
       bannerUrl: params.bannerUrl || undefined,
-      highlights: ["Free Registration", params.mode === "ONLINE" ? "Online Event" : "In-Person Event"],
+      highlights: [
+        "Free Registration",
+        params.mode === "ONLINE" ? "Online Event" : "In-Person Event",
+      ],
     },
     theme: {
       primaryColor: "#4f46e5",
@@ -47,7 +40,13 @@ export function createDefaultLandingConfig(params: {
         type: "schedule",
         title: "Event Schedule",
         enabled: true,
-        items: [{ time: "10:00 AM", title: "Opening & Welcome", description: "Check-in and introduction." }],
+        items: [
+          {
+            time: "10:00 AM",
+            title: "Opening & Welcome",
+            description: "Check-in and introduction.",
+          },
+        ],
       },
       {
         id: "sec-speakers",
