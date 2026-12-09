@@ -274,7 +274,11 @@ export function EventForm({
               >
                 {isCompleted ? <Check className="h-4 w-4" /> : item.id}
               </span>
-              <span className="hidden text-sm font-semibold sm:inline">
+              <span
+                className={`text-xs font-semibold sm:text-sm ${
+                  isCurrent ? "inline" : "hidden sm:inline"
+                }`}
+              >
                 {item.title}
               </span>
             </button>
