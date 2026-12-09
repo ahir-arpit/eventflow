@@ -12,6 +12,7 @@ import { Event } from "../models/Event";
 import { Registration } from "../models/Registration";
 import { TicketCategory } from "../models/TicketCategory";
 import { createDefaultFormFields, createDefaultLandingConfig } from "../lib/defaults";
+import { computeEventAvailability } from "../lib/availability";
 import { generateUniqueEventSlug, slugify } from "../lib/slug";
 import type { LandingConfig } from "../types/event";
 
@@ -195,6 +196,55 @@ const formFieldsListSchema = z
     "Form field IDs must be unique."
   );
 
+const ticketCategoryInputSchema = z.object({
+  id: z.string().trim().optional(),
+  name: z.string().trim().min(1, "Ticket category name is required.").max(80),
+  description: z.string().trim().max(240).optional(),
+  quantity: z.coerce
+    .number()
+    .int("Seat quantity must be a whole number.")
+    .min(1, "Seat quantity must be at least 1."),
+});
+
+const ticketSettingsSchema = z.object({
+  maxCapacity: z
+    .union([
+      z.null(),
+      z.coerce
+        .number()
+        .int("Maximum registration limit must be a whole number.")
+        .min(1, "Maximum registration limit must be at least 1."),
+    ])
+    .optional()
+    .default(null),
+  registrationStart: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => !val || isValidIsoDate(val),
+      "Registration start date must be a valid YYYY-MM-DD date."
+    ),
+  registrationEnd: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => !val || isValidIsoDate(val),
+      "Registration end date must be a valid YYYY-MM-DD date."
+    ),
+  categories: z
+    .array(ticketCategoryInputSchema)
+    .min(1, "At least one ticket category is required.")
+    .refine(
+      (cats) =>
+        new Set(cats.map((c) => c.name.toLowerCase())).size === cats.length,
+      "Ticket category names must be unique."
+    ),
+});
+
 function collectLandingUploadUrls(config?: LandingConfig): Set<string> {
   const urls = new Set<string>();
   if (!config) return urls;
@@ -321,7 +371,12 @@ router.get("/:id", async (req: AuthenticatedRequest, res) => {
       });
     }
 
-    return res.json({ event });
+    const ticketCategories = await TicketCategory.find({ eventId: event._id })
+      .sort({ sortOrder: 1, createdAt: 1 })
+      .lean();
+    const availability = computeEventAvailability(event, ticketCategories);
+
+    return res.json({ event, ticketCategories, availability });
   } catch (error) {
     console.error("Get event error:", error);
     return res.status(500).json({ error: "Failed to fetch event." });
@@ -581,6 +636,136 @@ router.put("/:id/form", async (req: AuthenticatedRequest, res) => {
   } catch (error) {
     console.error("Update form fields error:", error);
     return res.status(500).json({ error: "Failed to save registration form." });
+  }
+});
+
+// Configure ticket categories, event capacity, and registration window (Module 6)
+router.put("/:id/tickets", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const existing = await Event.findById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(existing.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only modify your own organization's events.",
+      });
+    }
+
+    const parsed = ticketSettingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return res.status(400).json({
+        error: firstIssue?.message || "Invalid ticket settings.",
+      });
+    }
+
+    const { maxCapacity, registrationStart, registrationEnd, categories } = parsed.data;
+
+    const startDate = registrationStart
+      ? new Date(`${registrationStart}T00:00:00.000Z`)
+      : null;
+    const endDate = registrationEnd
+      ? new Date(`${registrationEnd}T23:59:59.999Z`)
+      : null;
+
+    if (startDate && endDate && endDate < startDate) {
+      return res.status(400).json({
+        error: "Registration end date must be on or after the start date.",
+      });
+    }
+
+    if (maxCapacity !== null && maxCapacity < (existing.totalRegistered || 0)) {
+      return res.status(400).json({
+        error: `Maximum registration limit cannot be less than current registrations (${existing.totalRegistered}).`,
+      });
+    }
+
+    const existingCategories = await TicketCategory.find({ eventId: existing._id });
+    const existingById = new Map(
+      existingCategories.map((cat) => [String(cat._id), cat])
+    );
+
+    const incomingIds = new Set<string>();
+    for (const catInput of categories) {
+      if (catInput.id) {
+        if (!existingById.has(catInput.id)) {
+          return res.status(400).json({
+            error: `Ticket category "${catInput.name}" does not belong to this event.`,
+          });
+        }
+        const current = existingById.get(catInput.id)!;
+        if (catInput.quantity < (current.registeredCount || 0)) {
+          return res.status(400).json({
+            error: `"${catInput.name}" quantity cannot be less than existing registrations (${current.registeredCount}).`,
+          });
+        }
+        incomingIds.add(catInput.id);
+      }
+    }
+
+    for (const current of existingCategories) {
+      if (!incomingIds.has(String(current._id)) && (current.registeredCount || 0) > 0) {
+        return res.status(400).json({
+          error: `Cannot delete "${current.name}" because ${current.registeredCount} participant(s) already registered for it.`,
+        });
+      }
+    }
+
+    // Apply updates, inserts, and safe deletions
+    const toDeleteIds = existingCategories
+      .filter((cat) => !incomingIds.has(String(cat._id)))
+      .map((cat) => cat._id);
+
+    if (toDeleteIds.length > 0) {
+      await TicketCategory.deleteMany({ _id: { $in: toDeleteIds } });
+    }
+
+    for (let idx = 0; idx < categories.length; idx++) {
+      const item = categories[idx];
+      if (item.id && existingById.has(item.id)) {
+        const doc = existingById.get(item.id)!;
+        doc.name = item.name;
+        doc.description = item.description || "";
+        doc.quantity = item.quantity;
+        doc.sortOrder = idx;
+        await doc.save();
+      } else {
+        await TicketCategory.create({
+          eventId: existing._id,
+          name: item.name,
+          description: item.description || "",
+          quantity: item.quantity,
+          registeredCount: 0,
+          sortOrder: idx,
+        });
+      }
+    }
+
+    existing.maxCapacity = maxCapacity ?? null;
+    existing.registrationStart = startDate;
+    existing.registrationEnd = endDate;
+    await existing.save();
+
+    const updatedCategories = await TicketCategory.find({ eventId: existing._id })
+      .sort({ sortOrder: 1, createdAt: 1 })
+      .lean();
+    const availability = computeEventAvailability(existing, updatedCategories);
+
+    return res.json({
+      event: existing,
+      ticketCategories: updatedCategories,
+      availability,
+    });
+  } catch (error) {
+    console.error("Update ticket settings error:", error);
+    return res.status(500).json({ error: "Failed to save ticket categories." });
   }
 });
 

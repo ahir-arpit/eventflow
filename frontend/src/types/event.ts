@@ -117,3 +117,47 @@ export interface EventDetail {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface TicketCategoryItem {
+  _id: string;
+  eventId: string;
+  name: string;
+  description?: string;
+  quantity: number;
+  registeredCount: number;
+  sortOrder: number;
+}
+
+export type AvailabilityReason =
+  | "OPEN"
+  | "NOT_PUBLISHED"
+  | "CLOSED"
+  | "CANCELLED"
+  | "NOT_STARTED"
+  | "ENDED"
+  | "NO_TICKETS"
+  | "SOLD_OUT";
+
+export interface CategoryAvailability {
+  id: string;
+  name: string;
+  description: string;
+  quantity: number;
+  registeredCount: number;
+  remainingSeats: number;
+  isAvailable: boolean;
+}
+
+export interface EventAvailability {
+  isOpen: boolean;
+  reason: AvailabilityReason;
+  message: string;
+  totalRemainingSeats: number;
+  categories: CategoryAvailability[];
+}
+
+export interface EventDetailResponse {
+  event: EventDetail;
+  ticketCategories?: TicketCategoryItem[];
+  availability?: EventAvailability;
+}

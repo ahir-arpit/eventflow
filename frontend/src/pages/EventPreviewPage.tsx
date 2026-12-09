@@ -3,14 +3,17 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Eye, Loader2, Paintbrush } from "lucide-react";
 import { LandingPageRenderer } from "@/components/LandingPageRenderer";
 import { DynamicRegistrationForm } from "@/components/DynamicRegistrationForm";
+import { TicketCategoriesPanel } from "@/components/TicketCategoriesPanel";
 import { apiRequest } from "@/lib/api";
 import { createDefaultFormFields } from "@/lib/formDefaults";
 import { createFallbackLandingConfig } from "@/lib/landingDefaults";
-import type { EventDetail } from "@/types/event";
+import type { EventAvailability, EventDetail, EventDetailResponse } from "@/types/event";
 
 export function EventPreviewPage() {
   const { id } = useParams<{ id: string }>();
   const [event, setEvent] = useState<EventDetail | null>(null);
+  const [availability, setAvailability] = useState<EventAvailability | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -19,8 +22,13 @@ export function EventPreviewPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await apiRequest<{ event: EventDetail }>(`/api/events/${id}`);
+      const res = await apiRequest<EventDetailResponse>(`/api/events/${id}`);
       setEvent(res.event);
+      if (res.availability) {
+        setAvailability(res.availability);
+        const firstOpen = res.availability.categories.find((c) => c.isAvailable);
+        if (firstOpen) setSelectedCategoryId(firstOpen.id);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load preview.");
     } finally {
@@ -64,6 +72,11 @@ export function EventPreviewPage() {
       ? event.formFields
       : createDefaultFormFields();
 
+  const canPreviewForm =
+    !availability ||
+    availability.isOpen ||
+    availability.reason === "NOT_PUBLISHED";
+
   return (
     <div className="min-h-screen flex flex-col">
       <div className="sticky top-0 z-40 border-b border-amber-200 bg-amber-50 px-4 py-2.5">
@@ -99,12 +112,28 @@ export function EventPreviewPage() {
           event={event}
           config={config}
           registrationSlot={
-            <DynamicRegistrationForm
-              fields={formFields}
-              accentColor={config.theme.primaryColor}
-              surfaceColor={config.theme.surfaceColor}
-              previewMode
-            />
+            <div className="space-y-6">
+              {availability && (
+                <TicketCategoriesPanel
+                  availability={availability}
+                  registrationStart={event.registrationStart}
+                  registrationEnd={event.registrationEnd}
+                  selectedCategoryId={selectedCategoryId}
+                  onSelectCategory={setSelectedCategoryId}
+                  accentColor={config.theme.primaryColor}
+                  surfaceColor={config.theme.surfaceColor}
+                  previewMode
+                />
+              )}
+              {canPreviewForm && (
+                <DynamicRegistrationForm
+                  fields={formFields}
+                  accentColor={config.theme.primaryColor}
+                  surfaceColor={config.theme.surfaceColor}
+                  previewMode
+                />
+              )}
+            </div>
           }
         />
       </div>

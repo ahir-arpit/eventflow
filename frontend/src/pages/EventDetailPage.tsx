@@ -13,6 +13,7 @@ import {
   MapPin,
   Paintbrush,
   Phone,
+  Ticket,
   Trash2,
   User,
   Video,
@@ -20,12 +21,13 @@ import {
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { EventForm } from "@/components/EventForm";
 import { apiRequest, resolveAssetUrl } from "@/lib/api";
-import type { EventDetail } from "@/types/event";
+import type { EventAvailability, EventDetail, EventDetailResponse } from "@/types/event";
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [event, setEvent] = useState<EventDetail | null>(null);
+  const [availability, setAvailability] = useState<EventAvailability | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -39,8 +41,9 @@ export function EventDetailPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await apiRequest<{ event: EventDetail }>(`/api/events/${id}`);
+      const res = await apiRequest<EventDetailResponse>(`/api/events/${id}`);
       setEvent(res.event);
+      setAvailability(res.availability || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load event.");
     } finally {
@@ -106,6 +109,13 @@ export function EventDetailPage() {
               >
                 <ClipboardList className="h-4 w-4" />
                 Form Builder
+              </Link>
+              <Link
+                to={`/events/${event._id}/tickets`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Ticket className="h-4 w-4" />
+                Tickets &amp; Capacity
               </Link>
               <Link
                 to={`/events/${event._id}/preview`}
@@ -324,6 +334,48 @@ export function EventDetailPage() {
                     </span>
                   </div>
                 </div>
+              </div>
+
+              {/* Ticket Categories Summary */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Ticket Categories &amp; Capacity
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {availability
+                        ? `${availability.categories.length} category(ies) · ${availability.totalRemainingSeats} seat(s) remaining`
+                        : "Configure free ticket passes and capacity limits."}
+                    </p>
+                  </div>
+                  <Link
+                    to={`/events/${event._id}/tickets`}
+                    className="rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Manage Tickets
+                  </Link>
+                </div>
+
+                {availability && availability.categories.length > 0 ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {availability.categories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                      >
+                        <p className="text-sm font-semibold text-slate-900">{cat.name}</p>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {cat.remainingSeats} / {cat.quantity} seats left
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-500">
+                    No ticket categories configured yet. Add categories like General, Student Pass, or VIP before publishing.
+                  </p>
+                )}
               </div>
             </div>
           )
