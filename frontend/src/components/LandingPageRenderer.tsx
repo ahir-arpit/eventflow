@@ -7,7 +7,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Sparkles,
   User,
   Video,
 } from "lucide-react";
@@ -370,7 +369,6 @@ export function LandingPageRenderer({
               className="rounded-2xl border border-dashed border-black/15 p-8 text-center text-sm opacity-65"
               style={{ backgroundColor: theme.surfaceColor }}
             >
-              <Sparkles className="mx-auto mb-2 h-6 w-6 opacity-60" />
               No sections enabled yet. Add or enable sections in the builder.
             </div>
           ) : (

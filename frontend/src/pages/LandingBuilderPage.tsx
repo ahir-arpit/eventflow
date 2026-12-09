@@ -15,7 +15,6 @@ import {
   Palette,
   Plus,
   Save,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -385,7 +384,7 @@ export function LandingBuilderPage() {
           >
             <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
               {[
-                { id: "hero" as const, label: "Hero & Banner", icon: Sparkles },
+                { id: "hero" as const, label: "Hero & Banner", icon: ImageIcon },
                 { id: "sections" as const, label: "Sections", icon: Layers },
                 { id: "appearance" as const, label: "Appearance", icon: Palette },
               ].map((tab) => (
