@@ -4,6 +4,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import { env } from "./config/env";
+import authRoutes from "./routes/auth";
+import eventRoutes from "./routes/events";
 
 export const app = express();
 
@@ -28,4 +30,12 @@ app.get("/api/health", async (_req, res) => {
     console.error("Health check error:", error);
     return res.status(500).json({ status: "error" });
   }
+});
+
+app.use("/api/auth", authRoutes);
+app.use("/api/events", eventRoutes);
+
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error("Unhandled error:", err);
+  res.status(500).json({ error: "An unexpected server error occurred." });
 });

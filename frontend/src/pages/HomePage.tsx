@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom";
 import { Calendar, Layout, Users, Ticket, ArrowRight, CheckCircle2 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 export function HomePage() {
+  const { organization } = useAuth();
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-md">
@@ -13,18 +16,29 @@ export function HomePage() {
             <span className="text-xl font-bold tracking-tight text-slate-900">EventFlow</span>
           </Link>
           <div className="flex items-center gap-3">
-            <Link
-              to="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-            >
-              Log in
-            </Link>
-            <Link
-              to="/signup"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
-            >
-              Get Started
-            </Link>
+            {organization ? (
+              <Link
+                to="/dashboard"
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
+              >
+                Go to Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/signup"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -43,18 +57,20 @@ export function HomePage() {
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
-              to="/signup"
+              to={organization ? "/dashboard" : "/signup"}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 sm:w-auto"
             >
-              Create Organization Account
+              {organization ? "Open Organization Dashboard" : "Create Organization Account"}
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link
-              to="/login"
-              className="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 sm:w-auto"
-            >
-              Organization Login
-            </Link>
+            {!organization && (
+              <Link
+                to="/login"
+                className="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 sm:w-auto"
+              >
+                Organization Login
+              </Link>
+            )}
           </div>
         </div>
 
