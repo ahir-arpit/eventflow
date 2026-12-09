@@ -161,3 +161,21 @@ export interface EventDetailResponse {
   ticketCategories?: TicketCategoryItem[];
   availability?: EventAvailability;
 }
+
+export interface EventRegistrationItem {
+  id: string;
+  registrationCode: string;
+  participantName: string;
+  participantEmail: string;
+  participantPhone: string;
+  ticketCategoryId: string;
+  ticketCategoryName: string;
+  responses: Record<string, string | string[] | number>;
+  createdAt: string;
+}
+
+export interface EventRegistrationsResponse {
+  event: EventDetail;
+  availability: EventAvailability;
+  registrations: EventRegistrationItem[];
+}

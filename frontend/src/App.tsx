@@ -10,6 +10,7 @@ import { EventDetailPage } from "@/pages/EventDetailPage";
 import { LandingBuilderPage } from "@/pages/LandingBuilderPage";
 import { FormBuilderPage } from "@/pages/FormBuilderPage";
 import { TicketSettingsPage } from "@/pages/TicketSettingsPage";
+import { EventManagePage } from "@/pages/EventManagePage";
 import { EventPreviewPage } from "@/pages/EventPreviewPage";
 import { PublicEventPage } from "@/pages/PublicEventPage";
 import { RegistrationConfirmationPage } from "@/pages/RegistrationConfirmationPage";
@@ -72,6 +73,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <TicketSettingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/:id/manage"
+            element={
+              <ProtectedRoute>
+                <EventManagePage />
               </ProtectedRoute>
             }
           />

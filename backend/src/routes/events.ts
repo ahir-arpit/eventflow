@@ -246,8 +246,64 @@ const ticketSettingsSchema = z.object({
 });
 
 const statusUpdateSchema = z.object({
-  status: z.enum(["DRAFT", "PUBLISHED", "CLOSED"]),
+  status: z.enum(["DRAFT", "PUBLISHED", "CLOSED", "CANCELLED"]),
 });
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function buildRegistrationFilter(
+  eventId: mongoose.Types.ObjectId,
+  query: Record<string, unknown>
+): { filter: Record<string, unknown>; error?: string } {
+  const filter: Record<string, unknown> = { eventId };
+
+  const search = typeof query.search === "string" ? query.search.trim() : "";
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), "i");
+    filter.$or = [
+      { participantName: regex },
+      { participantEmail: regex },
+      { participantPhone: regex },
+    ];
+  }
+
+  const categoryId =
+    typeof query.categoryId === "string" ? query.categoryId.trim() : "";
+  if (categoryId) {
+    if (!mongoose.isValidObjectId(categoryId)) {
+      return { filter, error: "Invalid ticket category filter." };
+    }
+    filter.ticketCategoryId = new mongoose.Types.ObjectId(categoryId);
+  }
+
+  const dateFrom = typeof query.dateFrom === "string" ? query.dateFrom.trim() : "";
+  const dateTo = typeof query.dateTo === "string" ? query.dateTo.trim() : "";
+  if ((dateFrom && !isValidIsoDate(dateFrom)) || (dateTo && !isValidIsoDate(dateTo))) {
+    return { filter, error: "Registration date filter must use YYYY-MM-DD format." };
+  }
+
+  if (dateFrom || dateTo) {
+    const range: Record<string, Date> = {};
+    if (dateFrom) range.$gte = new Date(`${dateFrom}T00:00:00.000Z`);
+    if (dateTo) range.$lte = new Date(`${dateTo}T23:59:59.999Z`);
+    filter.createdAt = range;
+  }
+
+  return { filter };
+}
+
+function escapeCsvCell(raw: unknown): string {
+  const str = Array.isArray(raw)
+    ? raw.join("; ")
+    : raw === null || raw === undefined
+      ? ""
+      : String(raw);
+  // Prevent CSV formula injection when opened in Excel/Sheets
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 function collectLandingUploadUrls(config?: LandingConfig): Set<string> {
   const urls = new Set<string>();
@@ -795,7 +851,7 @@ router.patch("/:id/status", async (req: AuthenticatedRequest, res) => {
     const parsed = statusUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error: "Status must be DRAFT, PUBLISHED, or CLOSED.",
+        error: "Status must be DRAFT, PUBLISHED, CLOSED, or CANCELLED.",
       });
     }
 
@@ -821,6 +877,166 @@ router.patch("/:id/status", async (req: AuthenticatedRequest, res) => {
   } catch (error) {
     console.error("Update event status error:", error);
     return res.status(500).json({ error: "Failed to update event status." });
+  }
+});
+
+// Event management: list participants with search & filters (Module 9)
+router.get("/:id/registrations", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const event = await Event.findById(id).lean();
+    if (!event) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(event.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only access your own organization's registrations.",
+      });
+    }
+
+    const { filter, error: filterError } = buildRegistrationFilter(
+      event._id,
+      req.query as Record<string, unknown>
+    );
+    if (filterError) {
+      return res.status(400).json({ error: filterError });
+    }
+
+    const [ticketCategories, docs] = await Promise.all([
+      TicketCategory.find({ eventId: event._id })
+        .sort({ sortOrder: 1, createdAt: 1 })
+        .lean(),
+      Registration.find(filter)
+        .sort({ createdAt: -1 })
+        .populate("ticketCategoryId", "name")
+        .lean(),
+    ]);
+
+    const availability = computeEventAvailability(event, ticketCategories);
+
+    const registrations = docs.map((doc) => {
+      const cat = doc.ticketCategoryId as unknown as {
+        _id?: unknown;
+        name?: string;
+      } | null;
+      return {
+        id: String(doc._id),
+        registrationCode: doc.registrationCode,
+        participantName: doc.participantName,
+        participantEmail: doc.participantEmail,
+        participantPhone: doc.participantPhone,
+        ticketCategoryId: cat?._id
+          ? String(cat._id)
+          : String(doc.ticketCategoryId),
+        ticketCategoryName: cat?.name || "General",
+        responses: doc.responses || {},
+        createdAt: doc.createdAt,
+      };
+    });
+
+    return res.json({
+      event,
+      availability,
+      registrations,
+    });
+  } catch (error) {
+    console.error("List event registrations error:", error);
+    return res.status(500).json({ error: "Failed to load registrations." });
+  }
+});
+
+// Export filtered participants as CSV (Module 9)
+router.get("/:id/registrations/export", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const event = await Event.findById(id).lean();
+    if (!event) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(event.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only export your own organization's registrations.",
+      });
+    }
+
+    const { filter, error: filterError } = buildRegistrationFilter(
+      event._id,
+      req.query as Record<string, unknown>
+    );
+    if (filterError) {
+      return res.status(400).json({ error: filterError });
+    }
+
+    const docs = await Registration.find(filter)
+      .sort({ createdAt: -1 })
+      .populate("ticketCategoryId", "name")
+      .lean();
+
+    const dynamicKeys: string[] = [];
+    const seenKeys = new Set<string>();
+    for (const field of event.formFields || []) {
+      const label = field.label.trim();
+      if (label && !seenKeys.has(label)) {
+        seenKeys.add(label);
+        dynamicKeys.push(label);
+      }
+    }
+    for (const doc of docs) {
+      for (const key of Object.keys(doc.responses || {})) {
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          dynamicKeys.push(key);
+        }
+      }
+    }
+
+    const headers = [
+      "Registration ID",
+      "Name",
+      "Email",
+      "Phone",
+      "Ticket Category",
+      "Registered At",
+      ...dynamicKeys,
+    ];
+
+    const rows = docs.map((doc) => {
+      const cat = doc.ticketCategoryId as unknown as { name?: string } | null;
+      const resp = (doc.responses || {}) as Record<string, unknown>;
+      return [
+        doc.registrationCode,
+        doc.participantName,
+        doc.participantEmail,
+        doc.participantPhone,
+        cat?.name || "General",
+        new Date(doc.createdAt).toISOString(),
+        ...dynamicKeys.map((k) => resp[k] ?? ""),
+      ]
+        .map(escapeCsvCell)
+        .join(",");
+    });
+
+    const csvContent = [headers.map(escapeCsvCell).join(","), ...rows].join("\r\n");
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${event.slug}-participants.csv"`
+    );
+    return res.send(csvContent);
+  } catch (error) {
+    console.error("Export participants CSV error:", error);
+    return res.status(500).json({ error: "Failed to export CSV." });
   }
 });
 

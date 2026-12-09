@@ -21,6 +21,7 @@ import {
   Ticket,
   Trash2,
   User,
+  Users,
   Video,
 } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -136,6 +137,13 @@ export function EventDetailPage() {
 
           {event && !editing && (
             <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/events/${event._id}/manage`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
+              >
+                <Users className="h-4 w-4" />
+                Manage &amp; Participants
+              </Link>
               <Link
                 to={`/events/${event._id}/landing`}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
