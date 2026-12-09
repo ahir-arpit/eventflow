@@ -183,13 +183,7 @@ export function EventForm({
     setStep((s) => Math.min(3, s + 1));
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (step < 3) {
-      handleNext();
-      return;
-    }
-
+  async function submitEvent() {
     const err1 = validateStep(1);
     if (err1) {
       setStep(1);
@@ -232,9 +226,18 @@ export function EventForm({
     }
   }
 
+  function handleFormSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (step < 3) {
+      handleNext();
+      return;
+    }
+    void submitEvent();
+  }
+
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={handleFormSubmit}
       className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
     >
       {/* Stepper */}
@@ -614,6 +617,7 @@ export function EventForm({
 
         {step < 3 ? (
           <button
+            key="next-step-btn"
             type="button"
             onClick={handleNext}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
@@ -623,7 +627,9 @@ export function EventForm({
           </button>
         ) : (
           <button
-            type="submit"
+            key="submit-event-btn"
+            type="button"
+            onClick={() => void submitEvent()}
             disabled={submitting}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
           >
