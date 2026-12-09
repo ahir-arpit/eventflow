@@ -94,6 +94,75 @@ function buildLabeledResponses(
   return labeled;
 }
 
+// List all currently published (live) events across active organizations
+router.get("/", async (_req, res) => {
+  try {
+    const activeOrgs = await Organization.find({ isActive: true })
+      .select("_id")
+      .lean();
+    const activeOrgIds = activeOrgs.map((org) => org._id);
+
+    if (activeOrgIds.length === 0) {
+      return res.json({ events: [] });
+    }
+
+    const liveEvents = await Event.find({
+      status: "PUBLISHED",
+      isTakenDown: { $ne: true },
+      organizationId: { $in: activeOrgIds },
+    })
+      .sort({ date: 1, createdAt: -1 })
+      .lean();
+
+    if (liveEvents.length === 0) {
+      return res.json({ events: [] });
+    }
+
+    const eventIds = liveEvents.map((ev) => ev._id);
+    const categories = await TicketCategory.find({ eventId: { $in: eventIds } })
+      .sort({ sortOrder: 1, createdAt: 1 })
+      .lean();
+
+    const catsByEvent = new Map<string, typeof categories>();
+    for (const cat of categories) {
+      const key = String(cat.eventId);
+      const list = catsByEvent.get(key) || [];
+      list.push(cat);
+      catsByEvent.set(key, list);
+    }
+
+    const payload = liveEvents.map((ev) => {
+      const eventCats = catsByEvent.get(String(ev._id)) || [];
+      const availability = computeEventAvailability(ev, eventCats);
+      return {
+        _id: String(ev._id),
+        slug: ev.slug,
+        name: ev.name,
+        description: ev.description,
+        category: ev.category,
+        date: ev.date,
+        startTime: ev.startTime,
+        endTime: ev.endTime,
+        mode: ev.mode,
+        venue: ev.venue,
+        organizerName: ev.organizerName,
+        bannerUrl: ev.bannerUrl || ev.landingConfig?.hero?.bannerUrl || "",
+        logoUrl: ev.logoUrl || "",
+        isOpen: availability.isOpen,
+        availabilityReason: availability.reason,
+        totalRemainingSeats: availability.totalRemainingSeats,
+        totalRegistered: ev.totalRegistered || 0,
+        maxCapacity: ev.maxCapacity ?? null,
+      };
+    });
+
+    return res.json({ events: payload });
+  } catch (error) {
+    console.error("List public live events error:", error);
+    return res.status(500).json({ error: "Failed to load live events." });
+  }
+});
+
 // Public event landing page data (no authentication required)
 router.get("/:slug", async (req, res) => {
   try {
