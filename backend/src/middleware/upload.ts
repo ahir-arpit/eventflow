@@ -10,20 +10,21 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+// Map validated MIME types to safe extensions instead of trusting client filenames
+const MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+};
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     cb(null, UPLOAD_DIR);
   },
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || ".png";
+    const ext = MIME_TO_EXT[file.mimetype] || ".png";
     const unique = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
     cb(null, unique);
   },
@@ -35,7 +36,7 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB
   },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    if (!MIME_TO_EXT[file.mimetype]) {
       cb(new Error("Only JPEG, PNG, WEBP, and GIF images are allowed."));
       return;
     }
@@ -57,4 +58,15 @@ export function uploadSingleImage(fieldName: string) {
       next();
     });
   };
+}
+
+export async function removeUploadedFile(filePath?: string): Promise<void> {
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      console.error("Failed to remove uploaded file:", err);
+    }
+  }
 }

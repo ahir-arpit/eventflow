@@ -14,27 +14,26 @@ interface TokenPayload {
   sub: string;
 }
 
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: (env.isProduction ? "none" : "lax") as "none" | "lax",
+  secure: env.isProduction,
+  path: "/",
+};
+
 export function signOrgToken(organizationId: string): string {
   return jwt.sign({ sub: organizationId }, env.jwtSecret, { expiresIn: "7d" });
 }
 
 export function setAuthCookie(res: Response, token: string): void {
   res.cookie(AUTH_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    ...COOKIE_OPTIONS,
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    path: "/",
   });
 }
 
 export function clearAuthCookie(res: Response): void {
-  res.clearCookie(AUTH_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-  });
+  res.clearCookie(AUTH_COOKIE_NAME, COOKIE_OPTIONS);
 }
 
 export function serializeOrganization(org: IOrganization) {

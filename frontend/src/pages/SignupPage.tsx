@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Building2, Loader2, Upload } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -17,6 +17,14 @@ export function SignupPage() {
   const [error, setError] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (logoPreview) {
+        URL.revokeObjectURL(logoPreview);
+      }
+    };
+  }, [logoPreview]);
+
   if (!authLoading && organization) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -33,6 +41,9 @@ export function SignupPage() {
       return;
     }
     setError("");
+    if (logoPreview) {
+      URL.revokeObjectURL(logoPreview);
+    }
     setLogoFile(file);
     setLogoPreview(URL.createObjectURL(file));
   }

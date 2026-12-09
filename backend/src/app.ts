@@ -10,9 +10,30 @@ import eventRoutes from "./routes/events";
 
 export const app = express();
 
+if (env.isProduction) {
+  app.set("trust proxy", 1);
+}
+
+const allowedOrigins = new Set(
+  env.frontendUrl
+    .split(",")
+    .map((u) => u.trim())
+    .filter(Boolean)
+);
+if (!env.isProduction) {
+  allowedOrigins.add("http://localhost:5173");
+  allowedOrigins.add("http://127.0.0.1:5173");
+}
+
 app.use(
   cors({
-    origin: env.frontendUrl,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Origin not allowed by CORS."));
+    },
     credentials: true,
   })
 );

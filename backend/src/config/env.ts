@@ -2,10 +2,18 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+const isProduction = process.env.NODE_ENV === "production";
+const rawJwtSecret = process.env.JWT_SECRET?.trim() || "";
+
+if (isProduction && rawJwtSecret.length < 16) {
+  throw new Error("JWT_SECRET must be set (at least 16 characters) in production.");
+}
+
 export const env = {
+  isProduction,
   port: Number(process.env.PORT || 5000),
   mongodbUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/eventflow",
-  jwtSecret: process.env.JWT_SECRET || "dev-secret-change-me",
+  jwtSecret: rawJwtSecret || "dev-secret-change-me",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
   smtpHost: process.env.SMTP_HOST || "",
   smtpPort: Number(process.env.SMTP_PORT || 587),

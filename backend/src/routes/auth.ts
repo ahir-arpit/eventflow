@@ -10,7 +10,7 @@ import {
   setAuthCookie,
   signOrgToken,
 } from "../middleware/auth";
-import { uploadSingleImage } from "../middleware/upload";
+import { removeUploadedFile, uploadSingleImage } from "../middleware/upload";
 
 const router = Router();
 
@@ -37,6 +37,7 @@ router.post("/signup", uploadSingleImage("logo"), async (req, res) => {
   try {
     const parsed = signupSchema.safeParse(req.body);
     if (!parsed.success) {
+      await removeUploadedFile(req.file?.path);
       const firstIssue = parsed.error.issues[0];
       return res.status(400).json({
         error: firstIssue?.message || "Invalid signup details.",
@@ -47,6 +48,7 @@ router.post("/signup", uploadSingleImage("logo"), async (req, res) => {
 
     const existing = await Organization.findOne({ email });
     if (existing) {
+      await removeUploadedFile(req.file?.path);
       return res.status(409).json({
         error: "An organization with this email already exists.",
       });
@@ -71,6 +73,7 @@ router.post("/signup", uploadSingleImage("logo"), async (req, res) => {
       organization: serializeOrganization(organization),
     });
   } catch (error) {
+    await removeUploadedFile(req.file?.path);
     console.error("Signup error:", error);
     return res.status(500).json({ error: "Failed to create organization account." });
   }

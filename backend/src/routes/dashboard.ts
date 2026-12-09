@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { Types } from "mongoose";
 import { AuthenticatedRequest, requireOrgAuth } from "../middleware/auth";
 import { Event } from "../models/Event";
 import { Registration } from "../models/Registration";
@@ -9,31 +10,70 @@ const router = Router();
 
 router.use(requireOrgAuth);
 
+interface LeanEventSummary {
+  _id: Types.ObjectId;
+  name: string;
+  slug: string;
+  category: string;
+  date: Date;
+  startTime: string;
+  endTime: string;
+  mode: string;
+  venue: string;
+  status: string;
+  maxCapacity?: number | null;
+  totalRegistered?: number;
+  bannerUrl?: string;
+}
+
+function serializeDashboardEvent(e: LeanEventSummary) {
+  return {
+    id: String(e._id),
+    name: e.name,
+    slug: e.slug,
+    category: e.category,
+    date: e.date,
+    startTime: e.startTime,
+    endTime: e.endTime,
+    mode: e.mode,
+    venue: e.venue,
+    status: e.status,
+    maxCapacity: e.maxCapacity ?? null,
+    totalRegistered: e.totalRegistered ?? 0,
+    bannerUrl: e.bannerUrl || "",
+  };
+}
+
 router.get("/", async (req: AuthenticatedRequest, res) => {
   try {
     const organizationId = req.organizationId!;
 
-    const events = await Event.find({ organizationId })
+    const events = (await Event.find({ organizationId })
       .sort({ date: 1 })
       .select(
         "name slug category date startTime endTime mode venue status maxCapacity totalRegistered bannerUrl createdAt"
       )
-      .lean();
+      .lean()) as unknown as LeanEventSummary[];
 
     const eventIds = events.map((e) => e._id);
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const now = new Date();
+    // Compare against UTC midnight so date-only values stored at 00:00Z classify consistently
+    const startOfTodayUtc = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
 
     const upcomingEvents = events
-      .filter((e) => new Date(e.date) >= startOfToday)
+      .filter((e) => new Date(e.date) >= startOfTodayUtc)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     const pastEvents = events
-      .filter((e) => new Date(e.date) < startOfToday)
+      .filter((e) => new Date(e.date) < startOfTodayUtc)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     const totalEvents = events.length;
-    const totalActiveEvents = events.filter((e) => e.status === "PUBLISHED").length;
+    const totalActiveEvents = upcomingEvents.filter(
+      (e) => e.status === "PUBLISHED"
+    ).length;
 
     let totalRegistrations = 0;
     let recentRegistrations: Array<{
@@ -83,36 +123,8 @@ router.get("/", async (req: AuthenticatedRequest, res) => {
         totalActiveEvents,
         totalRegistrations,
       },
-      upcomingEvents: upcomingEvents.map((e) => ({
-        id: String(e._id),
-        name: e.name,
-        slug: e.slug,
-        category: e.category,
-        date: e.date,
-        startTime: e.startTime,
-        endTime: e.endTime,
-        mode: e.mode,
-        venue: e.venue,
-        status: e.status,
-        maxCapacity: e.maxCapacity ?? null,
-        totalRegistered: e.totalRegistered ?? 0,
-        bannerUrl: e.bannerUrl || "",
-      })),
-      pastEvents: pastEvents.map((e) => ({
-        id: String(e._id),
-        name: e.name,
-        slug: e.slug,
-        category: e.category,
-        date: e.date,
-        startTime: e.startTime,
-        endTime: e.endTime,
-        mode: e.mode,
-        venue: e.venue,
-        status: e.status,
-        maxCapacity: e.maxCapacity ?? null,
-        totalRegistered: e.totalRegistered ?? 0,
-        bannerUrl: e.bannerUrl || "",
-      })),
+      upcomingEvents: upcomingEvents.map(serializeDashboardEvent),
+      pastEvents: pastEvents.map(serializeDashboardEvent),
       recentRegistrations,
     });
   } catch (error) {

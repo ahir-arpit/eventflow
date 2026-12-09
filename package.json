@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "node -e \"const{spawn}=require('child_process');const b=spawn('npm',['run','dev'],{cwd:'backend',stdio:'inherit',shell:true});const f=spawn('npm',['run','dev'],{cwd:'frontend',stdio:'inherit',shell:true});process.on('SIGINT',()=>{b.kill();f.kill();process.exit();});\"",
+    "dev": "node -e \"const{spawn,execSync}=require('child_process');const b=spawn('npm',['run','dev'],{cwd:'backend',stdio:'inherit',shell:true});const f=spawn('npm',['run','dev'],{cwd:'frontend',stdio:'inherit',shell:true});const stop=()=>{for(const p of [b,f]){if(!p.pid)continue;if(process.platform==='win32'){try{execSync('taskkill /PID '+p.pid+' /T /F',{stdio:'ignore'})}catch{}}else{p.kill('SIGTERM')}}process.exit()};process.on('SIGINT',stop);process.on('SIGTERM',stop);\"",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck"
   }

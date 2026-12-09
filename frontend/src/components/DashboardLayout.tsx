@@ -9,13 +9,19 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   async function handleLogout() {
     setLoggingOut(true);
+    setLogoutError("");
     try {
       await logout();
       navigate("/login");
+    } catch (err) {
+      setLogoutError(
+        err instanceof Error ? err.message : "Failed to log out. Please try again."
+      );
     } finally {
       setLoggingOut(false);
     }
@@ -148,7 +154,21 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {logoutError && (
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span>{logoutError}</span>
+            <button
+              type="button"
+              onClick={() => setLogoutError("")}
+              className="ml-4 text-xs font-semibold underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
