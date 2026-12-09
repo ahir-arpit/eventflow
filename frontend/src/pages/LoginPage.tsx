@@ -117,6 +117,12 @@ export function LoginPage() {
               Create an organization account
             </Link>
           </p>
+          <p className="mt-2 text-center text-xs text-slate-500">
+            Platform owner?{" "}
+            <Link to="/admin/login" className="font-medium text-slate-700 hover:underline">
+              Go to Admin Login
+            </Link>
+          </p>
         </form>
       </div>
     </div>
