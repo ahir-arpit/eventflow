@@ -69,6 +69,26 @@ export interface LandingConfig {
   sections: LandingSection[];
 }
 
+export type DynamicFieldType =
+  | "short_text"
+  | "long_text"
+  | "email"
+  | "phone"
+  | "number"
+  | "dropdown"
+  | "radio"
+  | "checkbox"
+  | "date";
+
+export interface DynamicFormField {
+  id: string;
+  label: string;
+  type: DynamicFieldType;
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+}
+
 export interface EventDetail {
   _id: string;
   organizationId: string;
@@ -93,6 +113,7 @@ export interface EventDetail {
   registrationStart?: string | null;
   registrationEnd?: string | null;
   landingConfig?: LandingConfig;
+  formFields?: DynamicFormField[];
   createdAt: string;
   updatedAt: string;
 }

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Eye, Loader2, Paintbrush } from "lucide-react";
 import { LandingPageRenderer } from "@/components/LandingPageRenderer";
+import { DynamicRegistrationForm } from "@/components/DynamicRegistrationForm";
 import { apiRequest } from "@/lib/api";
+import { createDefaultFormFields } from "@/lib/formDefaults";
 import { createFallbackLandingConfig } from "@/lib/landingDefaults";
 import type { EventDetail } from "@/types/event";
 
@@ -57,6 +59,10 @@ export function EventPreviewPage() {
   }
 
   const config = event.landingConfig || createFallbackLandingConfig(event);
+  const formFields =
+    event.formFields && event.formFields.length > 0
+      ? event.formFields
+      : createDefaultFormFields();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -89,7 +95,18 @@ export function EventPreviewPage() {
       </div>
 
       <div className="flex-1">
-        <LandingPageRenderer event={event} config={config} />
+        <LandingPageRenderer
+          event={event}
+          config={config}
+          registrationSlot={
+            <DynamicRegistrationForm
+              fields={formFields}
+              accentColor={config.theme.primaryColor}
+              surfaceColor={config.theme.surfaceColor}
+              previewMode
+            />
+          }
+        />
       </div>
     </div>
   );

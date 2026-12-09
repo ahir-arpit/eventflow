@@ -154,6 +154,47 @@ const landingConfigSchema = z.object({
   sections: z.array(landingSectionSchema),
 });
 
+const formFieldSchema = z
+  .object({
+    id: z.string().trim().min(1, "Field ID is required."),
+    label: z.string().trim().min(1, "Field label is required.").max(120),
+    type: z.enum([
+      "short_text",
+      "long_text",
+      "email",
+      "phone",
+      "number",
+      "dropdown",
+      "radio",
+      "checkbox",
+      "date",
+    ]),
+    required: z.boolean(),
+    placeholder: z.string().trim().max(160).optional(),
+    options: z.array(z.string().trim().min(1, "Option text cannot be empty.")).optional(),
+  })
+  .superRefine((field, ctx) => {
+    if (
+      (field.type === "dropdown" ||
+        field.type === "radio" ||
+        field.type === "checkbox") &&
+      (!field.options || field.options.length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `"${field.label}" requires at least one option.`,
+      });
+    }
+  });
+
+const formFieldsListSchema = z
+  .array(formFieldSchema)
+  .min(1, "Registration form must contain at least one field.")
+  .refine(
+    (fields) => new Set(fields.map((f) => f.id)).size === fields.length,
+    "Form field IDs must be unique."
+  );
+
 function collectLandingUploadUrls(config?: LandingConfig): Set<string> {
   const urls = new Set<string>();
   if (!config) return urls;
@@ -491,6 +532,55 @@ router.put("/:id/landing", async (req: AuthenticatedRequest, res) => {
   } catch (error) {
     console.error("Update landing page error:", error);
     return res.status(500).json({ error: "Failed to save landing page." });
+  }
+});
+
+// Update dynamic registration form fields (Module 5)
+router.put("/:id/form", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const existing = await Event.findById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(existing.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only modify your own organization's events.",
+      });
+    }
+
+    const parsed = formFieldsListSchema.safeParse(req.body?.formFields);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return res.status(400).json({
+        error: firstIssue?.message || "Invalid registration form configuration.",
+      });
+    }
+
+    existing.formFields = parsed.data.map((f) => {
+      const needsOptions =
+        f.type === "dropdown" || f.type === "radio" || f.type === "checkbox";
+      return {
+        id: f.id,
+        label: f.label,
+        type: f.type,
+        required: f.required,
+        placeholder: f.placeholder || undefined,
+        options: needsOptions ? f.options : undefined,
+      };
+    });
+    existing.markModified("formFields");
+    await existing.save();
+
+    return res.json({ event: existing });
+  } catch (error) {
+    console.error("Update form fields error:", error);
+    return res.status(500).json({ error: "Failed to save registration form." });
   }
 });
 
