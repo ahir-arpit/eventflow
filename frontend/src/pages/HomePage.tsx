@@ -129,6 +129,15 @@ export function HomePage() {
           </div>
         </div>
       </main>
+
+      <footer className="border-t border-slate-200 bg-white py-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 text-xs text-slate-500 sm:px-6">
+          <span>EventFlow — Event Management &amp; Registration Platform</span>
+          <Link to="/admin/login" className="font-medium text-slate-600 hover:text-slate-900">
+            Platform Admin
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

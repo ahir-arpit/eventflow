@@ -3,6 +3,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { Event } from "../models/Event";
+import { Organization } from "../models/Organization";
 import { Registration } from "../models/Registration";
 import { TicketCategory } from "../models/TicketCategory";
 import { computeEventAvailability } from "../lib/availability";
@@ -102,8 +103,16 @@ router.get("/:slug", async (req, res) => {
     }
 
     const event = await Event.findOne({ slug }).lean();
-    if (!event || event.status === "DRAFT") {
+    if (!event || event.status === "DRAFT" || event.isTakenDown) {
       return res.status(404).json({ error: "Event not found or not published." });
+    }
+
+    const orgActive = await Organization.exists({
+      _id: event.organizationId,
+      isActive: true,
+    });
+    if (!orgActive) {
+      return res.status(404).json({ error: "Event not found or unavailable." });
     }
 
     const ticketCategories = await TicketCategory.find({ eventId: event._id })
@@ -149,8 +158,16 @@ router.post("/:slug/register", async (req, res) => {
   try {
     const slug = String(req.params.slug).trim().toLowerCase();
     const event = await Event.findOne({ slug });
-    if (!event || event.status === "DRAFT") {
+    if (!event || event.status === "DRAFT" || event.isTakenDown) {
       return res.status(404).json({ error: "Event not found or not published." });
+    }
+
+    const orgActive = await Organization.exists({
+      _id: event.organizationId,
+      isActive: true,
+    });
+    if (!orgActive) {
+      return res.status(404).json({ error: "Event not found or unavailable." });
     }
 
     const ticketCategories = await TicketCategory.find({ eventId: event._id })

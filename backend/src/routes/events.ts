@@ -848,6 +848,12 @@ router.patch("/:id/status", async (req: AuthenticatedRequest, res) => {
       });
     }
 
+    if (existing.isTakenDown) {
+      return res.status(403).json({
+        error: "This event has been taken down by platform administration and cannot be modified.",
+      });
+    }
+
     const parsed = statusUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({

@@ -14,6 +14,8 @@ import { EventManagePage } from "@/pages/EventManagePage";
 import { EventPreviewPage } from "@/pages/EventPreviewPage";
 import { PublicEventPage } from "@/pages/PublicEventPage";
 import { RegistrationConfirmationPage } from "@/pages/RegistrationConfirmationPage";
+import { AdminLoginPage } from "@/pages/AdminLoginPage";
+import { AdminDashboardPage } from "@/pages/AdminDashboardPage";
 
 export function App() {
   return (
@@ -23,6 +25,8 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/event/:slug" element={<PublicEventPage />} />
           <Route
             path="/event/:slug/confirmation/:code"

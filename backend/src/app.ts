@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import { env } from "./config/env";
 import authRoutes from "./routes/auth";
+import adminRoutes from "./routes/admin";
 import dashboardRoutes from "./routes/dashboard";
 import eventRoutes from "./routes/events";
 import publicEventRoutes from "./routes/publicEvents";
@@ -57,6 +58,7 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/public/events", publicEventRoutes);

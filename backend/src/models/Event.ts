@@ -22,6 +22,8 @@ export interface IEvent extends Document {
   bannerUrl?: string;
   logoUrl?: string;
   status: EventStatus;
+  isTakenDown: boolean;
+  takenDownReason?: string;
   maxCapacity?: number | null;
   totalRegistered: number;
   registrationStart?: Date | null;
@@ -60,6 +62,8 @@ const EventSchema = new Schema<IEvent>(
       enum: ["DRAFT", "PUBLISHED", "CLOSED", "CANCELLED"],
       default: "DRAFT",
     },
+    isTakenDown: { type: Boolean, default: false },
+    takenDownReason: { type: String, default: "" },
     maxCapacity: { type: Number, default: null },
     totalRegistered: { type: Number, default: 0, min: 0 },
     registrationStart: { type: Date, default: null },
