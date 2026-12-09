@@ -35,7 +35,10 @@ function formatDate(iso: string) {
 
 function EventCard({ event }: { event: DashboardEventItem }) {
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-sm sm:flex-row sm:items-center">
+    <Link
+      to={`/events/${event.id}`}
+      className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-200 hover:shadow-sm sm:flex-row sm:items-center"
+    >
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="truncate text-base font-semibold text-slate-900">
@@ -80,7 +83,7 @@ function EventCard({ event }: { event: DashboardEventItem }) {
           <p className="text-xs text-slate-500">registrations</p>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 

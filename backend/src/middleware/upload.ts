@@ -60,6 +60,23 @@ export function uploadSingleImage(fieldName: string) {
   };
 }
 
+export function uploadEventMedia(req: Request, res: Response, next: NextFunction) {
+  upload.fields([
+    { name: "banner", maxCount: 1 },
+    { name: "logo", maxCount: 1 },
+  ])(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({ error: "Each image file size must be 5MB or less." });
+      }
+      return res.status(400).json({
+        error: err instanceof Error ? err.message : "Media upload failed.",
+      });
+    }
+    next();
+  });
+}
+
 export async function removeUploadedFile(filePath?: string): Promise<void> {
   if (!filePath) return;
   try {
@@ -69,4 +86,12 @@ export async function removeUploadedFile(filePath?: string): Promise<void> {
       console.error("Failed to remove uploaded file:", err);
     }
   }
+}
+
+export async function removeUploadedFiles(
+  files: Express.Multer.File[] | Record<string, Express.Multer.File[]> | undefined
+): Promise<void> {
+  if (!files) return;
+  const list = Array.isArray(files) ? files : Object.values(files).flat();
+  await Promise.all(list.map((f) => removeUploadedFile(f.path)));
 }

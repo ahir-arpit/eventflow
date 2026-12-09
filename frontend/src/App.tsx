@@ -5,7 +5,8 @@ import { HomePage } from "@/pages/HomePage";
 import { SignupPage } from "@/pages/SignupPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { NewEventPlaceholderPage } from "@/pages/NewEventPlaceholderPage";
+import { CreateEventPage } from "@/pages/CreateEventPage";
+import { EventDetailPage } from "@/pages/EventDetailPage";
 
 export function App() {
   return (
@@ -27,7 +28,15 @@ export function App() {
             path="/events/new"
             element={
               <ProtectedRoute>
-                <NewEventPlaceholderPage />
+                <CreateEventPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/:id"
+            element={
+              <ProtectedRoute>
+                <EventDetailPage />
               </ProtectedRoute>
             }
           />

@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  Edit3,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  User,
+  Video,
+} from "lucide-react";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { EventForm } from "@/components/EventForm";
+import { apiRequest, resolveAssetUrl } from "@/lib/api";
+import type { EventDetail } from "@/types/event";
+
+export function EventDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [event, setEvent] = useState<EventDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+
+  const loadEvent = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await apiRequest<{ event: EventDetail }>(`/api/events/${id}`);
+      setEvent(res.event);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load event.");
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadEvent();
+  }, [loadEvent]);
+
+  async function handleUpdate(formData: FormData) {
+    if (!id) return;
+    const res = await apiRequest<{ event: EventDetail }>(`/api/events/${id}`, {
+      method: "PUT",
+      body: formData,
+    });
+    setEvent(res.event);
+    setEditing(false);
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Dashboard
+          </Link>
+
+          {event && !editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Edit3 className="h-4 w-4" />
+              Edit Event Details
+            </button>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500 shadow-sm">
+            <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-indigo-600" />
+            <span className="text-sm font-medium">Loading event...</span>
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+            {error}
+          </div>
+        ) : event ? (
+          editing ? (
+            <EventForm
+              initialValues={{
+                name: event.name,
+                description: event.description,
+                category: event.category,
+                date: event.date,
+                startTime: event.startTime,
+                endTime: event.endTime,
+                mode: event.mode,
+                venue: event.venue,
+                organizerName: event.organizerName,
+                organizerDetails: event.organizerDetails,
+                contactEmail: event.contactEmail,
+                contactPhone: event.contactPhone,
+                bannerUrl: event.bannerUrl,
+                logoUrl: event.logoUrl,
+              }}
+              submitLabel="Save Changes"
+              submittingLabel="Saving..."
+              onSubmit={handleUpdate}
+              onCancel={() => setEditing(false)}
+            />
+          ) : (
+            <div className="space-y-6">
+              {/* Banner & Header */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                {event.bannerUrl && (
+                  <img
+                    src={resolveAssetUrl(event.bannerUrl)}
+                    alt={event.name}
+                    className="h-56 w-full object-cover"
+                  />
+                )}
+                <div className="p-6">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex items-start gap-4">
+                      {event.logoUrl && (
+                        <img
+                          src={resolveAssetUrl(event.logoUrl)}
+                          alt={`${event.name} logo`}
+                          className="h-16 w-16 shrink-0 rounded-2xl border border-slate-200 object-cover"
+                        />
+                      )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h1 className="text-2xl font-bold text-slate-900">
+                            {event.name}
+                          </h1>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                            {event.status}
+                          </span>
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+                            {event.category}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-slate-600">{event.description}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 grid gap-3 border-t border-slate-100 pt-5 text-sm text-slate-600 sm:grid-cols-2">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-slate-400" />
+                      <span>
+                        {new Date(event.date).toLocaleDateString(undefined, {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-slate-400" />
+                      <span>
+                        {event.startTime} – {event.endTime}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {event.mode === "ONLINE" ? (
+                        <Video className="h-4 w-4 text-slate-400" />
+                      ) : (
+                        <MapPin className="h-4 w-4 text-slate-400" />
+                      )}
+                      <span>
+                        {event.mode === "ONLINE" ? "Online: " : "Venue: "}
+                        {event.venue}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Globe className="h-4 w-4 text-slate-400" />
+                      <span className="truncate">Slug: /event/{event.slug}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Organizer & Contact */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="text-base font-semibold text-slate-900">
+                  Organizer &amp; Contact Information
+                </h2>
+                <div className="mt-4 space-y-2 text-sm text-slate-600">
+                  <p className="flex items-center gap-2 font-medium text-slate-900">
+                    <User className="h-4 w-4 text-slate-400" />
+                    {event.organizerName}
+                  </p>
+                  <p className="pl-6">{event.organizerDetails}</p>
+                  <div className="flex flex-wrap gap-6 pt-2 pl-6 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5" />
+                      {event.contactEmail}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5" />
+                      {event.contactPhone}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        ) : null}
+      </div>
+    </DashboardLayout>
+  );
+}
