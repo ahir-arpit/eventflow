@@ -13,6 +13,7 @@ import { Registration } from "../models/Registration";
 import { TicketCategory } from "../models/TicketCategory";
 import { createDefaultFormFields, createDefaultLandingConfig } from "../lib/defaults";
 import { generateUniqueEventSlug, slugify } from "../lib/slug";
+import type { LandingConfig } from "../types/event";
 
 const router = Router();
 
@@ -73,6 +74,101 @@ const eventDetailsSchema = z
 
 function getUploadedFilesMap(req: AuthenticatedRequest) {
   return (req.files || {}) as Record<string, Express.Multer.File[]>;
+}
+
+const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a valid 6-digit hex code.");
+
+const landingSectionSchema = z.object({
+  id: z.string().trim().min(1),
+  type: z.enum([
+    "about",
+    "schedule",
+    "speakers",
+    "sponsors",
+    "venue",
+    "faqs",
+    "contact",
+  ]),
+  title: z.string().trim().min(1, "Section title is required.").max(100),
+  enabled: z.boolean(),
+  content: z.string().optional(),
+  items: z
+    .array(
+      z.object({
+        time: z.string().trim().min(1, "Schedule time is required."),
+        title: z.string().trim().min(1, "Schedule title is required."),
+        description: z.string().optional(),
+      })
+    )
+    .optional(),
+  speakers: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Speaker name is required."),
+        role: z.string().trim().min(1, "Speaker role is required."),
+        bio: z.string().optional(),
+        imageUrl: z.string().optional(),
+      })
+    )
+    .optional(),
+  sponsors: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Sponsor name is required."),
+        tier: z.string().optional(),
+        logoUrl: z.string().optional(),
+      })
+    )
+    .optional(),
+  faqs: z
+    .array(
+      z.object({
+        question: z.string().trim().min(1, "FAQ question is required."),
+        answer: z.string().trim().min(1, "FAQ answer is required."),
+      })
+    )
+    .optional(),
+  contactEmail: z.string().optional(),
+  contactPhone: z.string().optional(),
+  contactNote: z.string().optional(),
+});
+
+const landingConfigSchema = z.object({
+  templateId: z.literal("classic"),
+  hero: z.object({
+    heading: z.string().trim().min(2, "Hero heading must be at least 2 characters.").max(160),
+    subheading: z.string().trim().min(5, "Hero description must be at least 5 characters.").max(2000),
+    bannerUrl: z.string().optional(),
+    highlights: z.array(z.string().trim().min(1)).max(12),
+  }),
+  theme: z.object({
+    primaryColor: hexColorSchema,
+    backgroundColor: hexColorSchema,
+    surfaceColor: hexColorSchema,
+    textColor: hexColorSchema,
+    fontFamily: z.enum(["sans", "serif", "mono"]),
+  }),
+  sections: z.array(landingSectionSchema),
+});
+
+function collectLandingUploadUrls(config?: LandingConfig): Set<string> {
+  const urls = new Set<string>();
+  if (!config) return urls;
+  if (config.hero?.bannerUrl?.startsWith("/uploads/")) {
+    urls.add(config.hero.bannerUrl);
+  }
+  for (const sec of config.sections || []) {
+    for (const sp of sec.speakers || []) {
+      if (sp.imageUrl?.startsWith("/uploads/")) urls.add(sp.imageUrl);
+    }
+    for (const sp of sec.sponsors || []) {
+      if (sp.logoUrl?.startsWith("/uploads/")) urls.add(sp.logoUrl);
+    }
+  }
+  return urls;
 }
 
 function isSlugDuplicateError(error: unknown): boolean {
@@ -285,6 +381,60 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
   }
 });
 
+// Update landing page builder configuration (Module 4)
+router.put("/:id/landing", async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    const existing = await Event.findById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (String(existing.organizationId) !== req.organizationId) {
+      return res.status(403).json({
+        error: "Forbidden: you can only modify your own organization's events.",
+      });
+    }
+
+    const parsed = landingConfigSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return res.status(400).json({
+        error: firstIssue?.message || "Invalid landing page configuration.",
+      });
+    }
+
+    const previousUrls = collectLandingUploadUrls(existing.landingConfig);
+    const nextConfig: LandingConfig = parsed.data;
+    const nextUrls = collectLandingUploadUrls(nextConfig);
+
+    existing.landingConfig = nextConfig;
+    existing.markModified("landingConfig");
+    await existing.save();
+
+    // Clean up landing-only uploaded files that were removed or replaced
+    const preserved = new Set<string>([
+      existing.bannerUrl || "",
+      existing.logoUrl || "",
+      ...nextUrls,
+    ]);
+    await Promise.all(
+      [...previousUrls]
+        .filter((url) => !preserved.has(url))
+        .map((url) => removeUploadedUrl(url))
+    );
+
+    return res.json({ event: existing });
+  } catch (error) {
+    console.error("Update landing page error:", error);
+    return res.status(500).json({ error: "Failed to save landing page." });
+  }
+});
+
 // Delete an event and its dependent records/media (server-side ownership enforced)
 router.delete("/:id", async (req: AuthenticatedRequest, res) => {
   try {
@@ -304,12 +454,9 @@ router.delete("/:id", async (req: AuthenticatedRequest, res) => {
       });
     }
 
-    const urlsToRemove = new Set<string>();
+    const urlsToRemove = collectLandingUploadUrls(existing.landingConfig);
     if (existing.bannerUrl) urlsToRemove.add(existing.bannerUrl);
     if (existing.logoUrl) urlsToRemove.add(existing.logoUrl);
-    if (existing.landingConfig?.hero?.bannerUrl) {
-      urlsToRemove.add(existing.landingConfig.hero.bannerUrl);
-    }
 
     await Promise.all([
       Registration.deleteMany({ eventId: existing._id }),

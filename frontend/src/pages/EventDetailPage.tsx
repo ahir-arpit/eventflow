@@ -5,10 +5,12 @@ import {
   Calendar,
   Clock,
   Edit3,
+  Eye,
   Globe,
   Loader2,
   Mail,
   MapPin,
+  Paintbrush,
   Phone,
   Trash2,
   User,
@@ -89,18 +91,34 @@ export function EventDetailPage() {
           </Link>
 
           {event && !editing && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(true);
-                setConfirmingDelete(false);
-                setDeleteError("");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Edit3 className="h-4 w-4" />
-              Edit Event Details
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/events/${event._id}/landing`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+              >
+                <Paintbrush className="h-4 w-4" />
+                Landing Page Builder
+              </Link>
+              <Link
+                to={`/events/${event._id}/preview`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Eye className="h-4 w-4" />
+                Preview Page
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(true);
+                  setConfirmingDelete(false);
+                  setDeleteError("");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Edit3 className="h-4 w-4" />
+                Edit Event Details
+              </button>
+            </div>
           )}
         </div>
 

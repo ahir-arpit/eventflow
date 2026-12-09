@@ -1,6 +1,74 @@
 export type EventMode = "OFFLINE" | "ONLINE";
 export type EventStatus = "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
 
+export type SectionType =
+  | "about"
+  | "schedule"
+  | "speakers"
+  | "sponsors"
+  | "venue"
+  | "faqs"
+  | "contact";
+
+export interface ScheduleItem {
+  time: string;
+  title: string;
+  description?: string;
+}
+
+export interface SpeakerItem {
+  name: string;
+  role: string;
+  bio?: string;
+  imageUrl?: string;
+}
+
+export interface SponsorItem {
+  name: string;
+  tier?: string;
+  logoUrl?: string;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface LandingSection {
+  id: string;
+  type: SectionType;
+  title: string;
+  enabled: boolean;
+  content?: string;
+  items?: ScheduleItem[];
+  speakers?: SpeakerItem[];
+  sponsors?: SponsorItem[];
+  faqs?: FaqItem[];
+  contactEmail?: string;
+  contactPhone?: string;
+  contactNote?: string;
+}
+
+export interface LandingTheme {
+  primaryColor: string;
+  backgroundColor: string;
+  surfaceColor: string;
+  textColor: string;
+  fontFamily: "sans" | "serif" | "mono";
+}
+
+export interface LandingConfig {
+  templateId: "classic";
+  hero: {
+    heading: string;
+    subheading: string;
+    bannerUrl?: string;
+    highlights: string[];
+  };
+  theme: LandingTheme;
+  sections: LandingSection[];
+}
+
 export interface EventDetail {
   _id: string;
   organizationId: string;
@@ -24,6 +92,7 @@ export interface EventDetail {
   totalRegistered: number;
   registrationStart?: string | null;
   registrationEnd?: string | null;
+  landingConfig?: LandingConfig;
   createdAt: string;
   updatedAt: string;
 }

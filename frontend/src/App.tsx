@@ -7,6 +7,8 @@ import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { CreateEventPage } from "@/pages/CreateEventPage";
 import { EventDetailPage } from "@/pages/EventDetailPage";
+import { LandingBuilderPage } from "@/pages/LandingBuilderPage";
+import { EventPreviewPage } from "@/pages/EventPreviewPage";
 
 export function App() {
   return (
@@ -37,6 +39,22 @@ export function App() {
             element={
               <ProtectedRoute>
                 <EventDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/:id/landing"
+            element={
+              <ProtectedRoute>
+                <LandingBuilderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/:id/preview"
+            element={
+              <ProtectedRoute>
+                <EventPreviewPage />
               </ProtectedRoute>
             }
           />

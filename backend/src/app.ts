@@ -7,6 +7,7 @@ import { env } from "./config/env";
 import authRoutes from "./routes/auth";
 import dashboardRoutes from "./routes/dashboard";
 import eventRoutes from "./routes/events";
+import uploadRoutes from "./routes/uploads";
 
 export const app = express();
 
@@ -57,6 +58,7 @@ app.get("/api/health", async (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/uploads", uploadRoutes);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("Unhandled error:", err);
