@@ -325,6 +325,11 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     const removeBanner = req.body.removeBanner === "true";
     const removeLogo = req.body.removeLogo === "true";
 
+    const oldName = existing.name;
+    const oldDescription = existing.description;
+    const oldVenue = existing.venue;
+    const oldContactEmail = existing.contactEmail;
+    const oldContactPhone = existing.contactPhone;
     const oldBannerUrl = existing.bannerUrl || "";
     const oldLogoUrl = existing.logoUrl || "";
     let bannerToDelete = "";
@@ -343,11 +348,51 @@ router.put("/:id", uploadEventMedia, async (req: AuthenticatedRequest, res) => {
     existing.contactEmail = data.contactEmail;
     existing.contactPhone = data.contactPhone;
 
+    if (existing.landingConfig) {
+      let landingChanged = false;
+      if (existing.landingConfig.hero) {
+        if (!existing.landingConfig.hero.heading || existing.landingConfig.hero.heading === oldName) {
+          existing.landingConfig.hero.heading = data.name;
+          landingChanged = true;
+        }
+        if (!existing.landingConfig.hero.subheading || existing.landingConfig.hero.subheading === oldDescription) {
+          existing.landingConfig.hero.subheading = data.description;
+          landingChanged = true;
+        }
+      }
+      for (const sec of existing.landingConfig.sections || []) {
+        if (sec.type === "about" && sec.content === oldDescription) {
+          sec.content = data.description;
+          landingChanged = true;
+        }
+        if (sec.type === "venue" && sec.content === oldVenue) {
+          sec.content = data.venue;
+          landingChanged = true;
+        }
+        if (sec.type === "contact") {
+          if (sec.contactEmail === oldContactEmail) {
+            sec.contactEmail = data.contactEmail;
+            landingChanged = true;
+          }
+          if (sec.contactPhone === oldContactPhone) {
+            sec.contactPhone = data.contactPhone;
+            landingChanged = true;
+          }
+        }
+      }
+      if (landingChanged) {
+        existing.markModified("landingConfig");
+      }
+    }
+
     if (bannerFile) {
       const nextBannerUrl = `/uploads/${bannerFile.filename}`;
       existing.bannerUrl = nextBannerUrl;
       if (oldBannerUrl) bannerToDelete = oldBannerUrl;
-      if (existing.landingConfig?.hero && existing.landingConfig.hero.bannerUrl === oldBannerUrl) {
+      if (
+        existing.landingConfig?.hero &&
+        (!existing.landingConfig.hero.bannerUrl || existing.landingConfig.hero.bannerUrl === oldBannerUrl)
+      ) {
         existing.landingConfig.hero.bannerUrl = nextBannerUrl;
         existing.markModified("landingConfig");
       }
@@ -409,14 +454,44 @@ router.put("/:id/landing", async (req: AuthenticatedRequest, res) => {
     }
 
     const previousUrls = collectLandingUploadUrls(existing.landingConfig);
+    if (existing.bannerUrl?.startsWith("/uploads/")) {
+      previousUrls.add(existing.bannerUrl);
+    }
+
     const nextConfig: LandingConfig = parsed.data;
     const nextUrls = collectLandingUploadUrls(nextConfig);
 
     existing.landingConfig = nextConfig;
     existing.markModified("landingConfig");
+
+    // Keep Event overview & Edit Details synchronized with Landing Page Builder edits
+    if (nextConfig.hero.heading.trim().length >= 3) {
+      existing.name = nextConfig.hero.heading.trim();
+    }
+    if (nextConfig.hero.subheading.trim().length >= 10) {
+      existing.description = nextConfig.hero.subheading.trim();
+    }
+    existing.bannerUrl = nextConfig.hero.bannerUrl || "";
+
+    const venueSection = nextConfig.sections.find((s) => s.type === "venue" && s.enabled);
+    if (venueSection?.content && venueSection.content.trim().length >= 3) {
+      existing.venue = venueSection.content.trim();
+    }
+
+    const contactSection = nextConfig.sections.find((s) => s.type === "contact" && s.enabled);
+    if (contactSection?.contactEmail && z.string().email().safeParse(contactSection.contactEmail.trim()).success) {
+      existing.contactEmail = contactSection.contactEmail.trim().toLowerCase();
+    }
+    if (
+      contactSection?.contactPhone &&
+      /^[0-9+\-\s()]{7,20}$/.test(contactSection.contactPhone.trim())
+    ) {
+      existing.contactPhone = contactSection.contactPhone.trim();
+    }
+
     await existing.save();
 
-    // Clean up landing-only uploaded files that were removed or replaced
+    // Clean up uploaded files that were removed or replaced
     const preserved = new Set<string>([
       existing.bannerUrl || "",
       existing.logoUrl || "",
