@@ -16,6 +16,9 @@ dist/
 backend/uploads/*
 !backend/uploads/.gitkeep
 
+# Agent skills & local workspace helpers
+.agents/
+
 # Logs & OS
 npm-debug.log*
 .DS_Store
