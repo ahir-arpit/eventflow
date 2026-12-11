@@ -359,21 +359,39 @@ router.post("/:slug/register", async (req, res) => {
       throw new Error("Failed to create registration record.");
     }
 
-    const emailResult = await sendRegistrationConfirmationEmail({
-      to: meta.participantEmail,
-      participantName: meta.participantName,
-      registrationCode: createdRegistration.registrationCode,
-      eventSlug: event.slug,
-      eventName: event.name,
-      eventDate: event.date,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      venue: event.venue,
-      mode: event.mode,
-      ticketCategoryName: reservedCategory.name,
-      organizerName: event.organizerName,
-      contactEmail: event.contactEmail,
+    // Bound email wait so confirmation responds quickly even if SMTP is slow or blocked
+    const emailTimeoutFallback = new Promise<{
+      sent: boolean;
+      error?: string;
+    }>((resolve) => {
+      setTimeout(
+        () =>
+          resolve({
+            sent: false,
+            error: "Email delivery took too long; your ticket is still confirmed.",
+          }),
+        5500
+      );
     });
+
+    const emailResult = await Promise.race([
+      sendRegistrationConfirmationEmail({
+        to: meta.participantEmail,
+        participantName: meta.participantName,
+        registrationCode: createdRegistration.registrationCode,
+        eventSlug: event.slug,
+        eventName: event.name,
+        eventDate: event.date,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        venue: event.venue,
+        mode: event.mode,
+        ticketCategoryName: reservedCategory.name,
+        organizerName: event.organizerName,
+        contactEmail: event.contactEmail,
+      }),
+      emailTimeoutFallback,
+    ]);
 
     return res.status(201).json({
       registration: {

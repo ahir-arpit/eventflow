@@ -20,6 +20,8 @@ export const env = {
   smtpUser: process.env.SMTP_USER || "",
   smtpPass: process.env.SMTP_PASS || "",
   smtpFrom: process.env.SMTP_FROM || "EventFlow <noreply@eventflow.local>",
+  resendApiKey: (process.env.RESEND_API_KEY || "").trim(),
+  resendFrom: (process.env.RESEND_FROM || "").trim(),
   adminEmail: (process.env.ADMIN_EMAIL || (isProduction ? "" : "admin@eventflow.local")).trim().toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || (isProduction ? "" : "Admin@123456"),
 };

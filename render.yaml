@@ -30,6 +30,10 @@ services:
         value: ""
       - key: SMTP_FROM
         value: "EventFlow <noreply@eventflow.local>"
+      - key: RESEND_API_KEY
+        value: ""
+      - key: RESEND_FROM
+        value: "EventFlow <onboarding@resend.dev>"
 
   - type: web
     name: eventflow-frontend

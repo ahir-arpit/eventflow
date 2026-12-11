@@ -38,6 +38,9 @@ async function createTransporter(): Promise<{
         port: env.smtpPort,
         secure: env.smtpPort === 465,
         requireTLS: env.smtpPort === 587,
+        connectionTimeout: 4000,
+        greetingTimeout: 4000,
+        socketTimeout: 5000,
         auth: {
           user: env.smtpUser,
           pass: env.smtpPass,
@@ -56,6 +59,9 @@ async function createTransporter(): Promise<{
       host: cachedTestAccount.smtp.host,
       port: cachedTestAccount.smtp.port,
       secure: cachedTestAccount.smtp.secure,
+      connectionTimeout: 4000,
+      greetingTimeout: 4000,
+      socketTimeout: 5000,
       auth: {
         user: cachedTestAccount.user,
         pass: cachedTestAccount.pass,
@@ -63,6 +69,61 @@ async function createTransporter(): Promise<{
     }),
     isEthereal: true,
   };
+}
+
+function resolveResendFromAddress(): string {
+  if (env.resendFrom) {
+    return env.resendFrom;
+  }
+  const smtpFrom = env.smtpFrom.trim();
+  const isUnverifiedConsumerOrLocal =
+    !smtpFrom ||
+    /@gmail\.com/i.test(smtpFrom) ||
+    /noreply@eventflow\.local/i.test(smtpFrom);
+  return isUnverifiedConsumerOrLocal
+    ? "EventFlow <onboarding@resend.dev>"
+    : smtpFrom;
+}
+
+async function sendViaResendApi(payload: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  registrationCode: string;
+  qrBuffer: Buffer | null;
+}): Promise<EmailSendResult> {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.resendApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: resolveResendFromAddress(),
+      to: [payload.to],
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      attachments: payload.qrBuffer
+        ? [
+            {
+              filename: `eventflow-ticket-${payload.registrationCode}.png`,
+              content: payload.qrBuffer.toString("base64"),
+              content_id: "ticket-qr@eventflow",
+            },
+          ]
+        : undefined,
+    }),
+    signal: AbortSignal.timeout(6000),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Resend API error (${res.status}): ${errText || res.statusText}`);
+  }
+
+  return { sent: true, sandbox: false };
 }
 
 function resolveFromAddress(isEthereal: boolean): string {
@@ -92,7 +153,6 @@ export async function sendRegistrationConfirmationEmail(
   }
 
   try {
-    const { transporter, isEthereal } = await createTransporter();
     const formattedDate = new Date(params.eventDate).toLocaleDateString(undefined, {
       year: "numeric",
       month: "long",
@@ -175,6 +235,28 @@ export async function sendRegistrationConfirmationEmail(
       </div>
     `;
 
+    // Prefer HTTPS API on production hosts (Render Free Tier blocks SMTP ports 25/465/587)
+    if (env.resendApiKey) {
+      return await sendViaResendApi({
+        to: params.to,
+        subject,
+        text,
+        html,
+        registrationCode: params.registrationCode,
+        qrBuffer,
+      });
+    }
+
+    if (env.isProduction && (!env.smtpHost || !env.smtpUser || !env.smtpPass)) {
+      return {
+        sent: false,
+        error:
+          "Email provider not configured. On Render Free Tier, set RESEND_API_KEY (HTTPS) because SMTP ports are blocked.",
+      };
+    }
+
+    const { transporter, isEthereal } = await createTransporter();
+
     const info = await transporter.sendMail({
       from: resolveFromAddress(isEthereal),
       to: params.to,
@@ -203,8 +285,13 @@ export async function sendRegistrationConfirmationEmail(
 
     return { sent: true, sandbox: isEthereal, previewUrl };
   } catch (error) {
-    const message =
+    const rawMessage =
       error instanceof Error ? error.message : "Email delivery failed.";
+    const isTimeoutOrBlocked = /timeout|ETIMEDOUT|ECONNREFUSED/i.test(rawMessage);
+    const message =
+      isTimeoutOrBlocked && env.isProduction
+        ? "SMTP connection timed out (Render Free Tier blocks outbound SMTP ports 465/587; configure RESEND_API_KEY instead)."
+        : rawMessage;
     console.warn("Confirmation email could not be sent:", message);
     return { sent: false, error: message };
   }
