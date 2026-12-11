@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { apiRequest } from "@/lib/api";
+import { API_BASE, apiRequest } from "@/lib/api";
 import type {
   EventAvailability,
   EventDetail,
@@ -26,8 +26,6 @@ import type {
   EventRegistrationItem,
   EventRegistrationsResponse,
 } from "@/types/event";
-
-const API_BASE = import.meta.env.VITE_API_URL || "";
 
 const STATUS_BADGE: Record<EventDetail["status"], string> = {
   DRAFT: "bg-slate-100 text-slate-700",
