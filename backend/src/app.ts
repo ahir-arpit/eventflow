@@ -20,7 +20,7 @@ if (env.isProduction) {
 const allowedOrigins = new Set(
   env.frontendUrl
     .split(",")
-    .map((u) => u.trim())
+    .map((u) => u.trim().replace(/\/+$/, ""))
     .filter(Boolean)
 );
 if (!env.isProduction) {
